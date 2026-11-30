@@ -16,6 +16,13 @@ export const GAME_MODES = Object.freeze({
     rules: { pointsPerDot: 10, randomGhostMoveChance: 0.4 },
   }),
 });
+  fog: validateGameMode({
+    id: 'fog',
+    name: 'Fog Maze',
+    mapId: 'fog',
+    enabledFeatures: ['dots'],
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.7 },
+  }),
 
 export const DEFAULT_GAME_MODE = GAME_MODES.classic;
 
