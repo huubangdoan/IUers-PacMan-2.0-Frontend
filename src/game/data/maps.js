@@ -1,10 +1,12 @@
 import { validateMapDefinition } from '../contracts/MapDefinition';
 import { COMPACT_MAP } from './compactMap';
+import { FOG_MAP } from './fogMap';
 import { CLASSIC_MAP } from './map1';
 
 export const MAPS = Object.freeze({
   [CLASSIC_MAP.id]: validateMapDefinition(CLASSIC_MAP),
   [COMPACT_MAP.id]: COMPACT_MAP,
+  [FOG_MAP.id]: FOG_MAP,
 });
 
 export function getMapDefinition(mapId) {

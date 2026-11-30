@@ -15,7 +15,7 @@ export const GAME_MODES = Object.freeze({
     enabledFeatures: ['dots', 'playerSpeed'],
     rules: { pointsPerDot: 10, randomGhostMoveChance: 0.4 },
   }),
-});
+
   fog: validateGameMode({
     id: 'fog',
     name: 'Fog Maze',
@@ -23,8 +23,9 @@ export const GAME_MODES = Object.freeze({
     enabledFeatures: ['dots'],
     rules: { pointsPerDot: 10, randomGhostMoveChance: 0.7 },
   }),
+  });
 
-export const DEFAULT_GAME_MODE = GAME_MODES.classic;
+export const DEFAULT_GAME_MODE = GAME_MODES.fog;
 
 export function getGameMode(modeId) {
   const mode = GAME_MODES[modeId];
