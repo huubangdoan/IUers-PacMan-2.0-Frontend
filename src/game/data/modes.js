@@ -25,7 +25,7 @@ export const GAME_MODES = Object.freeze({
   }),
   });
 
-export const DEFAULT_GAME_MODE = GAME_MODES.fog;
+export const DEFAULT_GAME_MODE = GAME_MODES.classic;
 
 export function getGameMode(modeId) {
   const mode = GAME_MODES[modeId];
