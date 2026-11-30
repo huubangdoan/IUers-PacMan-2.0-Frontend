@@ -81,6 +81,7 @@ export default class PacmanGame {
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
         dotsEnabled: this.features.hasEnabled('dots'),
+         fog: this.mapDefinition.fog ?? null,
       });
       this.features.initialize(this);
       this.connect();
