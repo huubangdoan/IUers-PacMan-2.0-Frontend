@@ -17,7 +17,7 @@ export default class GameRenderer {
     this.initialized = false;
   }
 
-  initialize(sprites, collected = new Set(), { dotsEnabled = true } = {}) {
+  initialize(sprites, collected = new Set(), { dotsEnabled = true,fog = null  } = {}) {
     const { map, tileSize, backgroundContext } = this;
     const background = sprites['other/Background.webp'];
     if (background) {
@@ -37,6 +37,7 @@ export default class GameRenderer {
 
     this.dotSprite = sprites['other/dot.webp'];
     this.dotsEnabled = dotsEnabled;
+    this.fog = fog;
     this.initialized = true;
     this.syncCollected(collected);
   }
@@ -81,5 +82,20 @@ export default class GameRenderer {
     if (sprite) {
       context.drawImage(sprite, position.col * tileSize, position.row * tileSize, tileSize, tileSize);
     }
+      if (this.fog) this.drawFog(position);
+  }
+   // Phủ đen cả map, khoét một hình tròn quanh Pac-Man
+  drawFog(position) {
+    const { context, canvas, tileSize } = this;
+    const centerX = (position.col + 0.5) * tileSize;
+    const centerY = (position.row + 0.5) * tileSize;
+
+    context.save();
+    context.fillStyle = 'rgba(0, 0, 0, 0.94)';
+    context.beginPath();
+    context.rect(0, 0, canvas.width, canvas.height);                 // hình chữ nhật to
+    context.arc(centerX, centerY, this.fog.radius, 0, Math.PI * 2);  // hình tròn nhỏ
+    context.fill('evenodd');   // vùng chồng nhau bị loại ra => thành cái lỗ
+    context.restore();
   }
 }
