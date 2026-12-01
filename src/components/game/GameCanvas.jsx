@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import PacmanGame from '../../game/engine/PacmanGame';
+import FruitEffects from '../FruitEffects';
 import { DEFAULT_GAME_MODE } from '../../game/data/modes';
 
 function getWebSocketUrl() {
@@ -23,6 +24,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState(null);
   const [gameMessage, setGameMessage] = useState('');
+  const [fruitEffects, setFruitEffects] = useState([]);
 
   onBackRef.current = onBack;
 
@@ -46,6 +48,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       onScore: setScore,
       onBestScore: setBestScore,
       onMessage: setGameMessage,
+      onFruitEffects: setFruitEffects,
       onSaved: () => {
         if (!pendingBackRef.current) return;
         pendingBackRef.current = false;
@@ -76,6 +79,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
         </button>
       </div>
       <canvas ref={canvasRef} className="game-canvas" />
+      <FruitEffects effects={fruitEffects} />
       {gameMessage && <p className="game-message" role="status">{gameMessage}</p>}
     </section>
   );
