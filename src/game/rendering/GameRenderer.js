@@ -1,3 +1,5 @@
+import { normalizeVisibleFruits } from '../fruitCatalog';
+
 export default class GameRenderer {
   constructor(canvas, map, tileSize) {
     this.canvas = canvas;
@@ -61,11 +63,20 @@ export default class GameRenderer {
     this.dotsContext.clearRect(col * this.tileSize, row * this.tileSize, this.tileSize, this.tileSize);
   }
 
-  draw({ sprites, pacman, ghosts, timestamp }) {
+  draw({ sprites, pacman, ghosts, timestamp, fruits = [] }) {
     const { context, canvas, tileSize } = this;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(this.backgroundCanvas, 0, 0);
     context.drawImage(this.dotsCanvas, 0, 0);
+
+    // Fruit sits above tiles/dots, below ghosts and Pac-Man.
+    normalizeVisibleFruits(fruits, this.map).forEach((fruit) => {
+      const sprite = sprites[`fruit/${fruit.fruitType}.webp`];
+      if (!sprite) return;
+      const inset = tileSize * 0.12;
+      context.drawImage(sprite, fruit.col * tileSize + inset,
+        fruit.row * tileSize + inset, tileSize - inset * 2, tileSize - inset * 2);
+    });
 
     ghosts.forEach((ghost) => {
       const sprite = sprites[`ghosts/${ghost.type}.webp`];

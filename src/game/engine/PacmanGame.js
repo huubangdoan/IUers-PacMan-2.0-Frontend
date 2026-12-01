@@ -1,4 +1,6 @@
 import { loadSprites } from '../assets/sprites';
+import { loadFruitSprites } from '../fruitSprites';
+import { normalizeVisibleFruits } from '../fruitCatalog';
 import { validateGameMode } from '../contracts/GameMode';
 import { validateMapDefinition } from '../contracts/MapDefinition';
 import { getMapDefinition } from '../data/maps';
@@ -24,6 +26,7 @@ export default class PacmanGame {
     onMessage,
     onSaved,
     onSaveFailed,
+    onFruitEffects,
   }) {
     const requestedMode = validateGameMode(typeof gameMode === 'string' ? getGameMode(gameMode) : gameMode);
     this.gameMode = getGameMode(requestedMode.id);
@@ -51,6 +54,8 @@ export default class PacmanGame {
     this.onMessage = onMessage;
     this.onSaved = onSaved;
     this.onSaveFailed = onSaveFailed;
+    this.onFruitEffects = onFruitEffects;
+    this.fruits = [];
     this.collected = new Set();
     this.score = 0;
     this.sequence = 0;
@@ -77,7 +82,8 @@ export default class PacmanGame {
     ];
 
     try {
-      this.sprites = await loadSprites();
+      const [sprites, fruitSprites] = await Promise.all([loadSprites(), loadFruitSprites()]);
+      this.sprites = { ...sprites, ...fruitSprites };
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
         dotsEnabled: this.features.hasEnabled('dots'),
@@ -153,6 +159,7 @@ export default class PacmanGame {
       pacman: this.player,
       ghosts: this.ghosts,
       timestamp,
+      fruits: this.fruits,
     });
     this.animationFrame = window.requestAnimationFrame(this.frame);
   }
@@ -173,7 +180,20 @@ export default class PacmanGame {
     this.stateMachine.handleMessage(this, message);
   }
 
+  acceptFruitSnapshot(message) {
+    // JSON keys below are a proposed contract: coordinate with Backend.
+    if (Array.isArray(message.fruits)) {
+      this.fruits = normalizeVisibleFruits(message.fruits, this.map);
+    }
+    if (Array.isArray(message.effects)) {
+      this.onFruitEffects?.(message.effects);
+    }
+  }
+
   acceptReady(message) {
+    this.fruits = [];
+    this.onFruitEffects?.([]);
+    this.acceptFruitSnapshot(message);
     this.player.correctPosition(message.row, message.col);
     this.syncCollected(message.collected);
     this.sequence = message.sequence || 0;
@@ -186,6 +206,7 @@ export default class PacmanGame {
   }
 
   acceptState(message) {
+    this.acceptFruitSnapshot(message);
     if (Number.isInteger(message.sequence) && message.sequence > this.lastAcknowledgedSequence) {
       this.lastAcknowledgedSequence = message.sequence;
       if (!message.accepted) {
