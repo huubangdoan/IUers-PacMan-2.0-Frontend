@@ -1,14 +1,15 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
+import { DEFAULT_GAME_MODE } from './game/data/modes';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
+import GameMenu from './pages/GameMenu';
 import GamePage from './pages/GamePage';
 import Home from './pages/Home';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import Stack from './utils/Stack';
-import GameMenu from './pages/GameMenu';
 
 const PAGE_BY_PATH = {
   '/': 'home',
@@ -49,6 +50,7 @@ function App() {
     }
     navigate('/', { replace: true });
   };
+  const [selectedModeId, setSelectedModeId] = useState(DEFAULT_GAME_MODE.id);
 
   return (
     <div className={`app-container${currentPage === 'game' ? ' app-container--game' : ''}`}>
@@ -61,11 +63,14 @@ function App() {
           <Route path="/contact" element={<ContactUs setCurrentPage={setCurrentPage} />} />
           <Route path="/login" element={<LoginPage setCurrentPage={setCurrentPage} />} />
           <Route path="/register" element={<RegisterPage setCurrentPage={setCurrentPage} />} />
-          <Route path="/game-menu" element={<GameMenu setCurrentPage={setCurrentPage} />} />
+          <Route path="/game-menu" element={(
+            <GameMenu setCurrentPage={setCurrentPage}
+                      selectedModeId={selectedModeId}
+                      onSelectMode={setSelectedModeId} />)} />
           <Route
             path="/game"
             element={localStorage.getItem('token')
-              ? <GamePage onBack={goBack} />
+              ? <GamePage onBack={goBack} modeId={selectedModeId} />
               : <Navigate to="/login" replace state={{ notice: 'Đăng nhập để vào game.' }} />}
           />
           <Route path="*" element={<Navigate to="/" replace />} />
