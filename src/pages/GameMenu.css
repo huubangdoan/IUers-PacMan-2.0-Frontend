@@ -16,3 +16,5 @@
 .game-menu-signout { margin-top: 28px; padding: 8px 18px; min-height: 36px !important; background: transparent; color: #ddd; text-decoration: underline; }
 .game-menu-signout:hover { background: rgba(255,255,255,.1); color: #fff; }
 @media (max-width: 480px) { .game-menu-page { padding: 25px 14px 45px; } .game-menu-card { padding: 28px 18px; } .game-menu-eyebrow { letter-spacing: .12em; } }
+.game-menu-container { min-height: 100dvh; box-sizing: border-box;display: flex;flex-direction: column;align-items: center;justify-content: center;}
+.game-menu-current-map {color: #ffdf00;font-weight: bold;margin: 0 0 18px;}

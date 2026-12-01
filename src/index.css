@@ -853,3 +853,20 @@ p {
 @media (max-width: 420px) {
   .game-hud span:nth-child(2) { display: none; }
 }
+
+/* Hide scrollbar but keep scrolling enabled */
+html {
+  scrollbar-width: none; /* Firefox */
+}
+
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+}
+
+/* Chrome, Edge, Safari */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}

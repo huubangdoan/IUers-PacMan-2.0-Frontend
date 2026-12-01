@@ -7,7 +7,8 @@ import clyde from '../assets/Default Skin/ghosts/clyde.webp';
 import './GameMenu.css';
 
 /** UI-only menu. The gameplay integration will be handled by the game team. */
-export default function GameMenu({ setCurrentPage }) {
+export default function GameMenu({ setCurrentPage,
+  selectedModeName, }) {
   const [panel, setPanel] = useState('menu');
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -27,12 +28,18 @@ export default function GameMenu({ setCurrentPage }) {
         </div>
 
         {panel === 'menu' && (
+          <>
+    <p className="game-menu-current-map">
+      CURRENT MAP: {selectedModeName}
+    </p>
           <div className="game-menu-actions">
-            <button onClick={() => setCurrentPage('gacha')}>GACHA & SKINS</button>
             <button className="game-menu-primary" onClick={() => setCurrentPage('game')}>START GAME</button>
+            <button onClick={() => setCurrentPage('map-select')}>MAP SELECT</button>
+            <button onClick={() => setCurrentPage('gacha')}>GACHA & SKINS</button>
             <button onClick={() => setPanel('instructions')}>HOW TO PLAY</button>
             <button onClick={() => setCurrentPage('home')}>BACK TO HOME</button>
           </div>
+          </>
         )}
 
         {panel === 'instructions' && (
