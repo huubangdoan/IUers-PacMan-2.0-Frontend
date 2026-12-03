@@ -25,6 +25,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   const [bestScore, setBestScore] = useState(null);
   const [gameMessage, setGameMessage] = useState('');
   const [fruitEffects, setFruitEffects] = useState([]);
+  const [gameResult, setGameResult] = useState(null);
 
   onBackRef.current = onBack;
 
@@ -49,6 +50,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       onBestScore: setBestScore,
       onMessage: setGameMessage,
       onFruitEffects: setFruitEffects,
+      onGameResult: setGameResult,
       onSaved: () => {
         if (!pendingBackRef.current) return;
         pendingBackRef.current = false;
@@ -80,7 +82,12 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       </div>
       <canvas ref={canvasRef} className="game-canvas" />
       <FruitEffects effects={fruitEffects} />
-      {gameMessage && <p className="game-message" role="status">{gameMessage}</p>}
+      {gameResult && (
+        <p className={`game-result game-result--${gameResult.kind}`} role="status">
+          {gameResult.text}
+        </p>
+      )}
+      {!gameResult && gameMessage && <p className="game-message" role="status">{gameMessage}</p>}
     </section>
   );
 }

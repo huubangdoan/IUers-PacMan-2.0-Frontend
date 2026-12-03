@@ -74,6 +74,15 @@ export default class GameRenderer {
       const sprite = sprites[`fruit/${fruit.fruitType}.webp`];
       if (!sprite) return;
       const inset = tileSize * 0.12;
+      const centerX = (fruit.col + 0.5) * tileSize;
+      const centerY = (fruit.row + 0.5) * tileSize;
+      const pulse = 0.45 + 0.25 * Math.sin(timestamp / 230);
+      context.save();
+      context.beginPath();
+      context.arc(centerX, centerY, tileSize * (0.38 + 0.04 * pulse), 0, Math.PI * 2);
+      context.fillStyle = `rgba(255, 211, 38, ${0.10 + pulse * 0.13})`;
+      context.fill();
+      context.restore();
       context.drawImage(sprite, fruit.col * tileSize + inset,
         fruit.row * tileSize + inset, tileSize - inset * 2, tileSize - inset * 2);
     });

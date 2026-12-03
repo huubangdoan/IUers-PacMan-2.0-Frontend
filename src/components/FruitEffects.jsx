@@ -18,7 +18,7 @@ export default function FruitEffects({ effects = [], serverOffsetMs = 0 }) {
   });
   if (!visible.length) return null;
   return <div className="fruit-effects" aria-label="Active fruit effects">
-    {visible.map((effect, index) => <div className="fruit-effects__pill" key={effect.id ?? `${effect.fruitType}-${index}`}>
+    {visible.map((effect, index) => <div className={`fruit-effects__pill fruit-effects__pill--${effect.fruitType}`} key={effect.id ?? `${effect.fruitType}-${index}`}>
       <strong>{FRUIT_CATALOG[effect.fruitType].label}</strong><span>{effect.remaining}s</span>
     </div>)}
   </div>;

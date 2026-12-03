@@ -1,6 +1,7 @@
 import { loadSprites } from '../assets/sprites';
 import { loadFruitSprites } from '../fruitSprites';
 import { normalizeVisibleFruits } from '../fruitCatalog';
+import { normalizeServerEffects, getAuthoritativeFinishMessage } from '../fruitEffectsState';
 import { validateGameMode } from '../contracts/GameMode';
 import { validateMapDefinition } from '../contracts/MapDefinition';
 import { getMapDefinition } from '../data/maps';
@@ -27,6 +28,7 @@ export default class PacmanGame {
     onSaved,
     onSaveFailed,
     onFruitEffects,
+    onGameResult,
   }) {
     const requestedMode = validateGameMode(typeof gameMode === 'string' ? getGameMode(gameMode) : gameMode);
     this.gameMode = getGameMode(requestedMode.id);
@@ -55,6 +57,7 @@ export default class PacmanGame {
     this.onSaved = onSaved;
     this.onSaveFailed = onSaveFailed;
     this.onFruitEffects = onFruitEffects;
+    this.onGameResult = onGameResult;
     this.fruits = [];
     this.collected = new Set();
     this.score = 0;
@@ -185,9 +188,8 @@ export default class PacmanGame {
     if (Array.isArray(message.fruits)) {
       this.fruits = normalizeVisibleFruits(message.fruits, this.map);
     }
-    if (Array.isArray(message.effects)) {
-      this.onFruitEffects?.(message.effects);
-    }
+    const effects = normalizeServerEffects(message);
+    if (effects !== null) this.onFruitEffects?.(effects);
   }
 
   acceptReady(message) {
@@ -224,7 +226,9 @@ export default class PacmanGame {
     this.score = message.score || 0;
     this.onScore?.(this.score);
     this.onBestScore?.(message.bestScore ?? null);
-    this.onMessage?.('Đã lưu điểm cho tài khoản của bạn.');
+    const result = getAuthoritativeFinishMessage(message);
+    this.onMessage?.(result.text);
+    this.onGameResult?.(result);
     this.onConnected?.(false);
     this.setConnection('Đã kết thúc ván');
     this.onSaved?.();
@@ -236,6 +240,8 @@ export default class PacmanGame {
   }
 
   failSave(message) {
+    this.onGameResult?.({ kind: 'error', text: message || 'Không nhận được xác nhận kết quả từ máy chủ.' });
+    this.onMessage?.(message || 'Không nhận được xác nhận kết quả từ máy chủ.');
     if (message) this.setConnection(message);
     this.onSaveFailed?.();
   }
@@ -252,7 +258,8 @@ export default class PacmanGame {
   }
 
   requestFinish() {
-    this.onMessage?.('Đang lưu điểm…');
+    this.onGameResult?.({ kind: 'pending', text: 'Đang chờ máy chủ xử lý kết quả…' });
+    this.onMessage?.('Đang chờ máy chủ xử lý kết quả…');
     this.socket.finish();
   }
 

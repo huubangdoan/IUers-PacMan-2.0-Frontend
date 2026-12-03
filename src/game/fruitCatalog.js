@@ -3,11 +3,15 @@ export const FRUIT_CATALOG = Object.freeze({
   apple: { label: 'Apple', spriteKey: 'fruit/apple.webp', pointsInSpec: 200 },
   chilli: { label: 'Chilli', spriteKey: 'fruit/chilli.webp', pointsInSpec: 50 },
   watermelon: { label: 'Watermelon', spriteKey: 'fruit/watermelon.webp', pointsInSpec: 0 },
+  durian: { label: 'Durian', spriteKey: 'fruit/durian.webp', pointsInSpec: 100 },
+  kiwi: { label: 'Kiwi', spriteKey: 'fruit/kiwi.webp', pointsInSpec: 150 },
+  dragonfruit: { label: 'Dragon Fruit', spriteKey: 'fruit/dragonfruit.webp', pointsInSpec: 200 },
 });
 
 export function normalizeFruitType(raw) {
   const type = String(raw ?? '').trim().toLowerCase().replace(/[\s_-]/g, '');
-  return type === 'chili' ? 'chilli' : Object.hasOwn(FRUIT_CATALOG, type) ? type : null;
+  const canonical = type === 'chili' ? 'chilli' : type;
+  return Object.hasOwn(FRUIT_CATALOG, canonical) ? canonical : null;
 }
 
 // Reject invalid, duplicate or consumed fruits in a server snapshot.
