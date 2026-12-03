@@ -204,10 +204,18 @@ export default class PacmanGame {
     this.score = message.score || 0;
     this.onScore?.(this.score);
     this.onBestScore?.(message.bestScore ?? null);
-    this.onMessage?.('Đã lưu điểm cho tài khoản của bạn.');
+    // Chỉ WON và LOST là ván đã kết thúc và điểm đã được lưu
+    const result = message.result;
+    const saved = result === 'WON' || result === 'LOST';
+
+    if (result === 'WON') this.onMessage?.('Bạn đã thắng! Điểm đã được lưu.');
+    else if (result === 'LOST') this.onMessage?.('Bạn đã thua. Điểm đã được lưu.');
+    else if (result === 'ABANDONED') this.onMessage?.('Ván chưa kết thúc nên điểm chưa được lưu.');
+    else this.onMessage?.('Đã kết thúc ván.');
     this.onConnected?.(false);
     this.setConnection('Đã kết thúc ván');
-    this.onSaved?.();
+   if (saved) this.onSaved?.();
+    else this.onSaveFailed?.();
   }
 
   showServerError(message) {

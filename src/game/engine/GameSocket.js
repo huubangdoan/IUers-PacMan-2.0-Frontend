@@ -23,6 +23,7 @@ export default class GameSocket {
     this.socket.addEventListener('open', () => {
       this.socket.send(JSON.stringify({ type: 'AUTH', token, mapId, modeId }));
     });
+    this.batcher.start(); // <-- chỗ bị thiếu
     this.socket.addEventListener('message', (event) => {
       try {
         this.emit('message', JSON.parse(event.data));
