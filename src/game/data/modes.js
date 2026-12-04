@@ -13,7 +13,7 @@ export const GAME_MODES = Object.freeze({
     name: 'Compact Maze',
     mapId: 'compact',
     enabledFeatures: ['dots', 'playerSpeed'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.4 },
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
   }),
 
   fog: validateGameMode({
@@ -21,7 +21,7 @@ export const GAME_MODES = Object.freeze({
     name: 'Fog Maze',
     mapId: 'fog',
     enabledFeatures: ['dots'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.7 },
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
   }),
 
   chaotiles: validateGameMode({
@@ -31,10 +31,20 @@ export const GAME_MODES = Object.freeze({
     enabledFeatures: ['dots'],
     rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
   }),
+
+  mix: validateGameMode({
+  id: 'mix',
+  name: 'Map Mix',
+  mapId: 'mix',
+  enabledFeatures: ['dots'],
+  rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
+}),
+
+  
   });
 
 
-export const DEFAULT_GAME_MODE = GAME_MODES.chaotiles;
+export const DEFAULT_GAME_MODE = GAME_MODES.mix;
 
 export function getGameMode(modeId) {
   const mode = GAME_MODES[modeId];
