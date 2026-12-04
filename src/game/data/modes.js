@@ -23,9 +23,18 @@ export const GAME_MODES = Object.freeze({
     enabledFeatures: ['dots'],
     rules: { pointsPerDot: 10, randomGhostMoveChance: 0.7 },
   }),
+
+  chaotiles: validateGameMode({
+    id: 'chaotiles',
+    name: 'Chao Tiles',
+    mapId: 'chaotiles',
+    enabledFeatures: ['dots'],
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
+  }),
   });
 
-export const DEFAULT_GAME_MODE = GAME_MODES.classic;
+
+export const DEFAULT_GAME_MODE = GAME_MODES.chaotiles;
 
 export function getGameMode(modeId) {
   const mode = GAME_MODES[modeId];
