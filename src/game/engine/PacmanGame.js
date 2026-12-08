@@ -72,6 +72,8 @@ export default class PacmanGame {
     ));
     this.handleSocketMessage = this.handleSocketMessage.bind(this);
     this.unsubscribers = [];
+    this.wallPassTimeout = null;
+    this.wallPassEndTime = 0;
   }
 
   async start() {
@@ -90,6 +92,7 @@ export default class PacmanGame {
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
         dotsEnabled: this.features.hasEnabled('dots'),
+        fog: this.mapDefinition.fog ?? null,
       });
       this.features.initialize(this);
       this.connect();
@@ -128,7 +131,15 @@ export default class PacmanGame {
 
   tryStartPlayerMove(direction) {
     const target = getNeighbor(this.player.getCell(), direction);
-    if (!isOpenTile(this.map, target.row, target.col)) return false;
+    const targetTile = this.map[target.row]?.[target.col];
+
+    if (targetTile === 2 || targetTile === undefined) return false;
+
+    const canMove = this.player.canPassWall
+      ? targetTile !== 2
+      : (isOpenTile(this.map, target.row, target.col) || targetTile >= 7);
+
+    if (!canMove) return false;
 
     this.player.beginMove(direction, target);
     this.sequence += 1;
@@ -157,12 +168,15 @@ export default class PacmanGame {
     this.stateMachine.update(this, deltaSeconds);
     this.features.update(this, deltaSeconds);
 
+    const wallPassTimeLeft = Math.max(0, this.wallPassEndTime - Date.now());
+
     this.renderer.draw({
       sprites: this.sprites,
       pacman: this.player,
       ghosts: this.ghosts,
       timestamp,
       fruits: this.fruits,
+      wallPassTimeLeft,
     });
     this.animationFrame = window.requestAnimationFrame(this.frame);
   }
@@ -171,8 +185,42 @@ export default class PacmanGame {
     if (!this.player.movement) this.startNextPlayerMove();
     if (!this.player.movement || !this.player.advance(deltaSeconds)) return;
 
-    this.features.onPlayerEnterCell(this, this.player.getCell());
+    const currentCell = this.player.getCell();
+    this.handleSpecialTiles(currentCell);
+    this.features.onPlayerEnterCell(this, currentCell);
     this.startNextPlayerMove(true);
+  }
+
+  handleSpecialTiles(cell) {
+    const tileType = this.map[cell.row]?.[cell.col];
+    if (tileType === 7) {
+      // Teleport: Dịch chuyển tới 1 ô đường ngẫu nhiên
+      const emptyCells = [];
+      for (let r = 0; r < this.map.length; r += 1) {
+        for (let c = 0; c < this.map[r].length; c += 1) {
+          if (this.map[r][c] === 0) emptyCells.push({ row: r, col: c });
+        }
+      }
+      if (emptyCells.length > 0) {
+        const randomTarget = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        this.player.correctPosition(randomTarget.row, randomTarget.col);
+        this.onMessage?.('Dịch chuyển ngẫu nhiên!');
+      }
+    } else if (tileType === 8) {
+      // Trap Tile: Sập bẫy
+      this.onMessage?.('Bạn đã lỡ sập bẫy!');
+      this.finish();
+    } else if (tileType === 9) {
+      // Wall Pass Tile: Xuyên tường trong 850ms
+      this.player.canPassWall = true;
+      this.wallPassEndTime = Date.now() + 850;
+      this.onMessage?.('Kích hoạt đi xuyên tường!');
+      if (this.wallPassTimeout) clearTimeout(this.wallPassTimeout);
+      this.wallPassTimeout = setTimeout(() => {
+        this.player.canPassWall = false;
+        this.wallPassEndTime = 0;
+      }, 850);
+    }
   }
 
   updateGhosts(deltaSeconds) {
@@ -231,7 +279,8 @@ export default class PacmanGame {
     this.onGameResult?.(result);
     this.onConnected?.(false);
     this.setConnection('Đã kết thúc ván');
-    this.onSaved?.();
+    if (result.kind === 'success') this.onSaved?.();
+    else this.onSaveFailed?.();
   }
 
   showServerError(message) {
@@ -270,6 +319,7 @@ export default class PacmanGame {
   stop() {
     this.disposed = true;
     this.keyboard.stop();
+    if (this.wallPassTimeout) clearTimeout(this.wallPassTimeout);
     if (this.animationFrame !== null) window.cancelAnimationFrame(this.animationFrame);
     this.unsubscribers.forEach((unsubscribe) => unsubscribe());
     this.socket.close();

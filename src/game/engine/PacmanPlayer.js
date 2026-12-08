@@ -4,6 +4,7 @@ export default class PacmanPlayer extends MovingEntity {
   constructor(spawn, speed = 5) {
     super(spawn, speed, 'left');
     this.pendingDirection = null;
+    this.canPassWall = false;
   }
 
   queueDirection(direction) {

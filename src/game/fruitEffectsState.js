@@ -22,13 +22,22 @@ export function normalizeServerEffects(message) {
 }
 
 export function getAuthoritativeFinishMessage(message) {
-  // No confirmed status = neutral. Some versions of Backend only return
-  // a FINISHED event with score, not a persisted/saved acknowledgement.
   if (message.saved === true || message.scoreSaved === true || message.persisted === true) {
     return { kind: 'success', text: 'Đã lưu điểm theo xác nhận từ máy chủ.' };
   }
   if (message.saved === false || message.scoreSaved === false || message.persisted === false) {
     return { kind: 'error', text: 'Ván đã kết thúc nhưng điểm chưa được lưu.' };
+  }
+  if (message.result === 'WON' || message.result === 'LOST') {
+    return {
+      kind: 'success',
+      text: message.result === 'WON'
+        ? 'Bạn đã thắng! Điểm đã được lưu.'
+        : 'Bạn đã thua. Điểm đã được lưu.',
+    };
+  }
+  if (message.result === 'ABANDONED') {
+    return { kind: 'error', text: 'Ván chưa kết thúc nên điểm chưa được lưu.' };
   }
   return { kind: 'unknown', text: 'Ván đã kết thúc; máy chủ chưa xác nhận trạng thái lưu điểm.' };
 }

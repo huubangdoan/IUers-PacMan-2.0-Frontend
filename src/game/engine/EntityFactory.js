@@ -1,12 +1,12 @@
 import Ghost from './Ghost';
-import { GreedyChaseStrategy, RandomMoveStrategy, WeightedGhostStrategy } from './GhostMovementStrategy';
+import { BfsChaseStrategy, RandomMoveStrategy, WeightedGhostStrategy } from './GhostMovementStrategy';
 import PacmanPlayer from './PacmanPlayer';
 
 export default class EntityFactory {
   constructor({ randomGhostMoveChance = 0.7 } = {}) {
     this.ghostStrategy = new WeightedGhostStrategy({
       random: new RandomMoveStrategy(),
-      chase: new GreedyChaseStrategy(),
+      chase: new BfsChaseStrategy(),
       randomChance: randomGhostMoveChance,
     });
   }

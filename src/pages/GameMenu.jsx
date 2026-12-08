@@ -1,15 +1,26 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import pacman from '../assets/Default Skin/right/1.webp';
 import blinky from '../assets/Default Skin/ghosts/blinky.webp';
 import pinky from '../assets/Default Skin/ghosts/pinky.webp';
 import inky from '../assets/Default Skin/ghosts/inky.webp';
 import clyde from '../assets/Default Skin/ghosts/clyde.webp';
+import { DEFAULT_GAME_MODE, GAME_MODES } from '../game/data/modes';
 import './GameMenu.css';
 
-/** UI-only menu. The gameplay integration will be handled by the game team. */
-export default function GameMenu({ setCurrentPage,
-  selectedModeName, }) {
+export default function GameMenu({
+  setCurrentPage,
+  selectedModeId = DEFAULT_GAME_MODE.id,
+  selectedModeName,
+  onSelectMode,
+}) {
   const [panel, setPanel] = useState('menu');
+  const modeList = Object.values(GAME_MODES);
+  const activeMode = GAME_MODES[selectedModeId] ?? DEFAULT_GAME_MODE;
+
+  const handleModeChange = (event) => {
+    onSelectMode?.(event.target.value);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -20,7 +31,7 @@ export default function GameMenu({ setCurrentPage,
     <section className="game-menu-page" aria-labelledby="game-menu-title">
       <div className="game-menu-card">
         <div className="game-menu-eyebrow">WELCOME TO THE MULTIVERSE</div>
-        <h1 id="game-menu-title" className="game-menu-title">IUers' <span>Pac-Man</span></h1>
+        <h1 id="game-menu-title" className="game-menu-title">IUers&apos; <span>Pac-Man</span></h1>
         <div className="game-menu-characters" aria-hidden="true">
           {[pacman, blinky, pinky, inky, clyde].map((img, index) => (
             <img key={index} src={img} alt="" />
@@ -29,16 +40,35 @@ export default function GameMenu({ setCurrentPage,
 
         {panel === 'menu' && (
           <>
-    <p className="game-menu-current-map">
-      CURRENT MAP: {selectedModeName}
-    </p>
-          <div className="game-menu-actions">
-            <button className="game-menu-primary" onClick={() => setCurrentPage('game')}>START GAME</button>
-            <button onClick={() => setCurrentPage('map-select')}>MAP SELECT</button>
-            <button onClick={() => setCurrentPage('gacha')}>GACHA & SKINS</button>
-            <button onClick={() => setPanel('instructions')}>HOW TO PLAY</button>
-            <button onClick={() => setCurrentPage('home')}>BACK TO HOME</button>
-          </div>
+            <p className="game-menu-current-map">
+              CURRENT MAP: {selectedModeName ?? activeMode.name}
+            </p>
+            <div className="game-menu-mode-group">
+              <label htmlFor="game-mode-select" className="game-menu-mode-label">
+                GAME MODE / MAP
+              </label>
+              <select
+                id="game-mode-select"
+                className="game-menu-mode-select"
+                value={activeMode.id}
+                onChange={handleModeChange}
+              >
+                {modeList.map((mode) => (
+                  <option key={mode.id} value={mode.id}>
+                    {mode.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="game-menu-actions">
+              <button className="game-menu-primary" onClick={() => setCurrentPage('game')}>
+                START GAME
+              </button>
+              <button onClick={() => setCurrentPage('map-select')}>MAP SELECT</button>
+              <button onClick={() => setCurrentPage('gacha')}>GACHA &amp; SKINS</button>
+              <button onClick={() => setPanel('instructions')}>HOW TO PLAY</button>
+              <button onClick={() => setCurrentPage('home')}>BACK TO HOME</button>
+            </div>
           </>
         )}
 

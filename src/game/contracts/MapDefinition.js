@@ -10,7 +10,7 @@
  * @property {{ player: Cell, ghosts: Array<Cell & { type: string }> }} spawns
  * @property {Record<string, Object>} features
  */
-
+const VALID_TILE_TYPES = new Set([0, 1, 2, 7, 8, 9]);
 /**
  * @param {MapDefinition} map
  * @returns {MapDefinition}
@@ -24,13 +24,14 @@ export function validateMapDefinition(map) {
   if (!width || map.grid.some((row) => !Array.isArray(row) || row.length !== width)) {
     throw new Error(`Map "${map.id}" grid must be rectangular.`);
   }
-  if (map.grid.some((row) => row.some((tile) => tile !== 0 && tile !== 1))) {
-    throw new Error(`Map "${map.id}" grid cells must be 0 (floor) or 1 (wall).`);
+  if (map.grid.some((row) => row.some((tile) => !VALID_TILE_TYPES.has(tile)))) {
+    throw new Error(`Map "${map.id}" grid cells must be valid tile types (0, 1, 2, 7, 8, 9).`);
   }
 
-  const isWalkable = ({ row, col }) => (
-    Number.isInteger(row) && Number.isInteger(col) && map.grid[row]?.[col] === 0
-  );
+  const isWalkable = ({ row, col }) => {
+    const tile = map.grid[row]?.[col];
+    return Number.isInteger(row) && Number.isInteger(col) && tile !== undefined && tile !== 1;
+  };
   if (!map.spawns || !isWalkable(map.spawns.player)) {
     throw new Error(`Map "${map.id}" player spawn must be a walkable cell.`);
   }
