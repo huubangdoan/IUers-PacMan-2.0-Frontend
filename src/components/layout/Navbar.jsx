@@ -7,7 +7,11 @@ const LINKS = [
   { to: '/contact', label: 'Contact Us', page: 'contact' },
 ];
 
-function Navbar({ onNavigate }) {
+function Navbar({ isAuthenticated, onNavigate }) {
+  const accountLink = isAuthenticated
+    ? { to: '/game-menu', label: 'GAME MENU', page: 'game-menu' }
+    : { to: '/login', label: 'Đăng Nhập', page: 'login' };
+
   return (
     <header className="navbar">
       <NavLink className="nav-logo" to="/">DSA Project</NavLink>
@@ -34,16 +38,16 @@ function Navbar({ onNavigate }) {
           ))}
         </nav>
         <NavLink
-          to="/login"
+          to={accountLink.to}
           className={({ isActive }) => `nav-link nav-link--login${isActive ? ' nav-link--active' : ''}`}
           onClick={(event) => {
             if (!event.defaultPrevented && event.button === 0
                 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-              onNavigate('login');
+              onNavigate(accountLink.page);
             }
           }}
         >
-          Đăng Nhập
+          {accountLink.label}
         </NavLink>
       </div>
     </header>

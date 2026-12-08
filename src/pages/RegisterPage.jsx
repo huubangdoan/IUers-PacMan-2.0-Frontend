@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { registerApi } from '../services/api';
 
 function RegisterPage({ setCurrentPage }) {
@@ -8,47 +8,48 @@ function RegisterPage({ setCurrentPage }) {
     confirmPassword: ''
   });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
+    setError('');
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
-      alert('Mật khẩu xác nhận không khớp!');
+      setError('Mật khẩu xác nhận không khớp.');
       return;
     }
 
     setLoading(true);
+    setError('');
     try {
       // Backend chỉ cần username và password
       await registerApi({
         username: formData.username,
         password: formData.password
       });
-      alert('Đăng ký thành công! Hãy đăng nhập.');
       setCurrentPage('login');
-    } catch (err) {
-      console.error('Lỗi đăng ký:', err);
-      alert(err.message);
+    } catch {
+      setError('Không thể tạo tài khoản. Kiểm tra thông tin và thử lại.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Gộp 3 ô input giống nhau thành 1 hàm dùng chung
-  const renderInput = (name, type, placeholder) => (
+  const renderInput = (name, type, label, autoComplete) => (
     <div className="input-group">
+      <label htmlFor={`register-${name}`}>{label}</label>
       <input
         type={type}
         name={name}
         id={`register-${name}`}
-        placeholder={placeholder}
+        autoComplete={autoComplete}
         value={formData[name]}
         onChange={handleChange}
         required
@@ -59,7 +60,6 @@ function RegisterPage({ setCurrentPage }) {
   return (
     <div className="login-page-container">
       <div className="login-card">
-        {/* Logo tròn Pac-Man */}
         <div className="login-logo-wrapper">
           <div className="login-logo-circle">
             <span>P</span>
@@ -70,11 +70,12 @@ function RegisterPage({ setCurrentPage }) {
           Tạo tài khoản mới
         </h2>
 
-        {/* Form đăng ký */}
+        {error && <p className="form-feedback form-feedback--error" role="alert">{error}</p>}
+
         <form onSubmit={handleRegister} className="login-form">
-          {renderInput('username', 'text', 'Tên tài khoản / Username')}
-          {renderInput('password', 'password', 'Mật khẩu')}
-          {renderInput('confirmPassword', 'password', 'Xác nhận lại mật khẩu')}
+          {renderInput('username', 'text', 'Tên đăng nhập', 'username')}
+          {renderInput('password', 'password', 'Mật khẩu', 'new-password')}
+          {renderInput('confirmPassword', 'password', 'Xác nhận mật khẩu', 'new-password')}
 
           <button
             type="submit"
@@ -88,7 +89,6 @@ function RegisterPage({ setCurrentPage }) {
 
         <div className="login-divider"></div>
 
-        {/* Nút quay lại trang Đăng nhập */}
         <button
           type="button"
           className="btn-register-style"
@@ -97,7 +97,6 @@ function RegisterPage({ setCurrentPage }) {
           Bạn đã có tài khoản?
         </button>
 
-        {/* Nút quay lại trang chủ */}
         <div className="login-footer">
           <button
             type="button"

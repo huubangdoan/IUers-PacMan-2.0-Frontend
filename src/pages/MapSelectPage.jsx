@@ -34,10 +34,9 @@ export default function MapSelectPage({
 
               <h2>{mode.name}</h2>
 
-              <p>Map: {mode.mapId}</p>
-
               <button
                 type="button"
+                aria-pressed={selectedModeId === mode.id}
                 onClick={() => handleSelect(mode.id)}
               >
                 {selectedModeId === mode.id

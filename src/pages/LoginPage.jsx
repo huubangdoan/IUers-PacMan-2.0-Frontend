@@ -1,18 +1,23 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { loginApi } from '../services/api';
 
-function LoginPage({ setCurrentPage }) {
+function LoginPage({ onAuthenticated, setCurrentPage }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleLogin = async (e) => {
     e.preventDefault();
 
     setLoading(true);
+    setError('');
     try {
       // Interceptor đã trả về data, nên res = { token, username, role }
       const res = await loginApi({ username, password });
+      if (typeof res?.token !== 'string' || !res.token.trim()) {
+        throw new Error('Backend không trả về access token.');
+      }
 
       localStorage.setItem('token', res.token);
       localStorage.setItem(
@@ -20,11 +25,10 @@ function LoginPage({ setCurrentPage }) {
         JSON.stringify({ username: res.username, role: res.role })
       );
 
-      alert('Đăng nhập thành công!');
+      onAuthenticated();
       setCurrentPage('game-menu');
-    } catch (err) {
-      console.error('Lỗi đăng nhập:', err);
-      alert(err.message);
+    } catch {
+      setError('Không thể đăng nhập. Kiểm tra thông tin và thử lại.');
     } finally {
       setLoading(false);
     }
@@ -33,32 +37,41 @@ function LoginPage({ setCurrentPage }) {
   return (
     <div className="login-page-container">
       <div className="login-card">
-        {/* Logo tròn kiểu Facebook (thay text bằng icon hoặc ảnh Pacman nếu muốn) */}
         <div className="login-logo-wrapper">
           <div className="login-logo-circle">
             <span>P</span>
           </div>
         </div>
 
+        {error && <p className="form-feedback form-feedback--error" role="alert">{error}</p>}
+
         <form onSubmit={handleLogin} className="login-form">
           <div className="input-group">
+            <label htmlFor="login-username">Tên đăng nhập</label>
             <input
               type="text"
               id="login-username"
-              placeholder="Username"
+              autoComplete="username"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setError('');
+              }}
               required
             />
           </div>
 
           <div className="input-group">
+            <label htmlFor="login-password">Mật khẩu</label>
             <input
               type="password"
               id="login-password"
-              placeholder="Mật khẩu"
+              autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError('');
+              }}
               required
             />
           </div>
@@ -84,7 +97,6 @@ function LoginPage({ setCurrentPage }) {
           Tạo tài khoản mới
         </button>
 
-        {/* Nút quay lại trang chủ */}
         <div className="login-footer">
           <button
             type="button"

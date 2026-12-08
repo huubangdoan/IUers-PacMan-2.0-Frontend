@@ -251,11 +251,6 @@ h1 {
   background: rgba(120, 20, 20, 0.9);
 }
 
-.form-feedback--success {
-  color: #d9ffe6 !important;
-  background: rgba(15, 75, 40, 0.9);
-}
-
 /* Nút Đăng nhập xanh bo tròn */
 .btn-facebook-style {
   margin-top: 6px;
@@ -342,7 +337,7 @@ h1 {
 }
 /*  CĂN CHỈNH trang ABOUT US (Tiêu đề giữa, 4-5 cột ngang) */
 .about-page {
-  padding: 40px 60px;
+  padding: 36px 32px;
   display: flex;
   flex-direction: column;
   align-items: center; /* Đưa tiêu đề "ABOUT US" ra chính giữa */
@@ -351,18 +346,17 @@ h1 {
 .about-page .page-heading {
   font-size: 3rem;
   color: #f1c40f;
-  margin-bottom: 50px;
+  margin-bottom: 30px;
   text-align: center;
 }
 
 /* Khối bao ngoài các thành viên: Dàn thành hàng ngang đều nhau */
-.about-page .members-grid,
-.about-page .members-container {
+.about-page .members-grid {
   display: flex;
   flex-direction: row;
   justify-content: center;
   align-items: flex-start;
-  gap: 30px; /* Khoảng cách giữa các cột thành viên */
+  gap: 18px;
   width: 100%;
   flex-wrap: wrap; /* Tự xuống dòng nếu màn hình nhỏ */
 }
@@ -409,9 +403,9 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 60px 100px; /* Cách mép trái và phải 100px */
-  gap: 60px;
-  min-height: 75vh;
+  padding: clamp(32px, 5vw, 56px) clamp(20px, 7vw, 88px);
+  gap: clamp(24px, 5vw, 56px);
+  min-height: 60vh;
 }
 
 .intro-left {
@@ -446,62 +440,73 @@ h1 {
 }
 
 
-/* CĂN CHỈNH TRANG FEATURES (Dịch lề, bố cục cân đối) */
 .features-page {
-  padding: 50px 100px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 50px;
-}
-
-.features-left {
-  flex: 1;
-}
-
-.features-right {
-  flex: 1;
-  display: flex;
-  gap: 20px;
-}
-  
-.feature-placeholder-big {
-  width: 220px;
-  min-height: 360px;
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1.5px dashed #FDCB02;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #FDCB02;
-}
-
-.feature-small-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 130px);
-  gap: 15px;
-}
-
-.feature-placeholder-small {
-  height: 172px;
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1.5px dashed #FDCB02;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #FDCB02;
-}
-
-
-/* CĂN CHỈNH TRANG CONTACT US (Căn giữa nội dung) */
-.contact-page {
-  padding: 40px 80px;
+  padding: clamp(32px, 5vw, 56px) clamp(20px, 7vw, 88px);
   display: flex;
   flex-direction: column;
-  align-items: center; /* Đưa toàn bộ form & thông tin liên hệ ra giữa */
+  gap: 18px;
 }
+
+.features-heading .page-heading {
+  margin: 0 0 8px;
+}
+
+.features-heading .desc-text {
+  margin: 0;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.feature-card {
+  min-height: 145px;
+  padding: 20px;
+  border: 1px solid rgba(253, 203, 2, 0.3);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(20, 28, 54, 0.92), rgba(8, 12, 28, 0.88));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.feature-card-label {
+  color: #53caff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.feature-card h2 {
+  margin: 8px 0;
+  color: #ffdf00;
+  font-size: 1.2rem;
+}
+
+.feature-card p {
+  margin: 0;
+  color: #d7dff5 !important;
+  line-height: 1.55;
+}
+
+.contact-page {
+  min-height: 60vh;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.contact-details { width: 100%; max-width: 720px; }
+.contact-card {
+  padding: 22px;
+  border: 1px solid rgba(253, 203, 2, 0.3);
+  border-radius: 14px;
+  background: rgba(12, 18, 38, 0.86);
+}
+.contact-card a { color: #ffdf00; font-weight: 700; }
+.contact-card a:hover { color: #fff1a3; }
 
 .avatar {
   width: 120px;
@@ -520,17 +525,16 @@ html {
 .home-container {
   display: flex;
   flex-direction: column;
-  gap: 80px; /* Khoảng cách giữa các phần */
+  gap: 40px;
 }
 
 .home-section {
   width: 100%;
   border-top: 1px solid rgba(253, 203, 2, 0.1); /* Đường ngăn cách ánh vàng mờ nhẹ */
-  padding-top: 60px;
+  padding-top: 36px;
 }
 .member-card, 
-.feature-placeholder-big, 
-.feature-placeholder-small {
+.feature-card {
   background: rgba(20, 20, 35, 0.45) !important; /* Nền trong suốt mờ mờ */
   backdrop-filter: blur(12px) !important;        /* Làm mờ hậu cảnh phía sau */
   border: 1px solid rgba(253, 203, 2, 0.35) !important; /* Viền vàng mảnh */
@@ -577,17 +581,12 @@ p {
     0 0 12px rgba(0, 0, 0, 1);
 }
 
-/* Câu trích dẫn (quote) màu vàng thêm bóng sâu */
-.intro-quote,
-.quote {
-  text-shadow: 
-    0 0 6px rgba(253, 203, 2, 0.4),
-    0 2px 6px rgba(0, 0, 0, 0, 1.5) !important;
-}
 /* ===== Navbar ===== */
 .navbar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   min-height: 68px;
   gap: 24px;
   padding: 0 clamp(24px, 4vw, 64px);
@@ -675,6 +674,31 @@ p {
 }
 
 @media (max-width: 680px) {
+  .navbar {
+    gap: 8px 14px;
+    padding: 10px 16px;
+  }
+
+  .nav-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .nav-links {
+    flex: 1;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .nav-link {
+    font-size: 0.84rem;
+  }
+
+  .nav-link--login {
+    padding: 0 10px;
+  }
+
   .home-page,
   .intro-page,
   .features-page {
@@ -687,57 +711,27 @@ p {
   .home-left { width: 100%; text-align: center; }
   .home-right { width: 100%; flex: none; }
   .intro-page { min-height: auto; }
-  .features-left,
-  .features-right { width: 100%; }
-  .features-right { flex-wrap: wrap; }
-  .features-right > .gallery-item.large { flex: 1 1 100%; }
-  .features-right > .gallery-col { flex: 1 1 calc(50% - 10px); min-width: 0; }
+  .feature-grid { width: 100%; }
   .about-page,
   .contact-page { padding: 32px 20px; }
-  .contact-grid { grid-template-columns: 1fr; gap: 8px; }
 }
 
-/* ===== Khung ảnh giả (placeholder) ===== */
-.image-placeholder,
-.avatar-placeholder,
-.top-banner-placeholder,
-.gallery-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  background-color: var(--card-bg);
-  border: 1.5px dashed rgba(253, 203, 2, 0.4);
-  border-radius: 14px;
-  color: var(--text-body);
-}
-
-.image-placeholder { width: 100%; min-height: 320px; }
-.intro-art { max-width: 500px; min-height: 380px; }
-
-.avatar-placeholder {
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  margin-bottom: 15px;
-  font-size: 0.8rem;
-}
-
-.top-banner-placeholder {
-  width: 100%;
-  height: 200px;
-  margin-bottom: 30px;
-}
-
-.image-caption {
-  margin-top: 16px;
-  font-style: italic;
-  color: #cccccc;
-  text-align: center;
+@media (max-width: 480px) {
+  .feature-grid { grid-template-columns: 1fr; }
+  .feature-card { min-height: 0; }
 }
 
 /* ===== Home ===== */
 .home-right { flex: 1; max-width: 520px; }
+.home-art-img {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  border: 2px solid rgba(253, 203, 2, 0.4);
+  border-radius: 16px;
+  box-shadow: 0 0 25px rgba(253, 203, 2, 0.2);
+  object-fit: cover;
+}
 .sub-title { font-size: 1.1rem; margin: 10px 0 24px; }
 .btn-play-now {
   display: inline-flex;
@@ -756,20 +750,7 @@ p {
   background: #e6c800;
 }
 
-/* ===== Features gallery ===== */
-.gallery-item { min-height: 120px; padding: 10px; }
-.gallery-item.large { height: 100%; min-height: 320px; }
-.gallery-col { display: flex; flex-direction: column; gap: 20px; flex: 1; }
-.feature-gallery .large { flex: 1; }
 .desc-text { line-height: 1.8; color: #dddddd; }
-
-/* ===== Contact ===== */
-.contact-details { width: 100%; max-width: 800px; }
-.contact-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-}
 
 /* ===== Tiêu đề chung các trang ===== */
 .page-heading { font-size: 2.8rem; color: #f1c40f; }

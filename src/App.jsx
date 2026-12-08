@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
 import { DEFAULT_GAME_MODE, GAME_MODES } from './game/data/modes';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
-import FruitPreviewPage from './pages/FruitPreviewPage';
 import GachaPage from './pages/GachaPage';
 import GameMenu from './pages/GameMenu';
 import GamePage from './pages/GamePage';
@@ -12,6 +11,7 @@ import Home from './pages/Home';
 import LoginPage from './pages/LoginPage';
 import MapSelectPage from './pages/MapSelectPage';
 import RegisterPage from './pages/RegisterPage';
+import { getSkinInventory } from './services/gachaApi';
 import Stack from './utils/Stack';
 
 const PAGE_BY_PATH = {
@@ -22,7 +22,6 @@ const PAGE_BY_PATH = {
   '/register': 'register',
   '/game-menu': 'game-menu',
   '/gacha': 'gacha',
-  '/fruit-preview': 'fruit-preview',
   '/map-select': 'map-select',
   '/game': 'game',
 };
@@ -36,7 +35,35 @@ function App() {
   const { pathname } = useLocation();
   const currentPage = PAGE_BY_PATH[pathname] ?? 'home';
   const [selectedModeId, setSelectedModeId] = useState(DEFAULT_GAME_MODE.id);
+  const [authStatus, setAuthStatus] = useState(
+    () => (localStorage.getItem('token') ? 'checking' : 'unauthenticated'),
+  );
   const historyRef = useRef(new Stack());
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setAuthStatus('unauthenticated');
+      return undefined;
+    }
+
+    let active = true;
+    getSkinInventory()
+      .then(() => {
+        if (active && localStorage.getItem('token') === token) {
+          setAuthStatus('authenticated');
+        }
+      })
+      .catch(() => {
+        if (active && localStorage.getItem('token') === token) {
+          setAuthStatus('unauthenticated');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const recordNavigation = (page) => {
     if (page !== currentPage) historyRef.current.push(currentPage);
@@ -59,30 +86,56 @@ function App() {
     navigate('/', { replace: true });
   };
 
+  const renderAuthenticatedPage = (page) => {
+    if (authStatus === 'checking') {
+      return null;
+    }
+    if (authStatus !== 'authenticated') {
+      return <Navigate to="/login" replace />;
+    }
+    return page;
+  };
+
   return (
     <div className={`app-container${currentPage === 'game' ? ' app-container--game' : ''}`}>
-      {currentPage !== 'game' && <Navbar onNavigate={recordNavigation} />}
+      {currentPage !== 'game' && (
+        <Navbar isAuthenticated={authStatus === 'authenticated'} onNavigate={recordNavigation} />
+      )}
 
       <main id="main-content" className="content-container">
         <Routes>
-          <Route path="/" element={<Home setCurrentPage={setCurrentPage} />} />
-          <Route path="/about" element={<AboutUs setCurrentPage={setCurrentPage} />} />
-          <Route path="/contact" element={<ContactUs setCurrentPage={setCurrentPage} />} />
-          <Route path="/login" element={<LoginPage setCurrentPage={setCurrentPage} />} />
-          <Route path="/register" element={<RegisterPage setCurrentPage={setCurrentPage} />} />
           <Route
-            path="/game-menu"
+            path="/"
             element={(
-              <GameMenu
+              <Home
+                isAuthenticated={authStatus === 'authenticated'}
                 setCurrentPage={setCurrentPage}
-                selectedModeId={selectedModeId}
-                selectedModeName={GAME_MODES[selectedModeId].name}
-                onSelectMode={setSelectedModeId}
               />
             )}
           />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/contact" element={<ContactUs />} />
+          <Route
+            path="/login"
+            element={(
+              <LoginPage
+                onAuthenticated={() => setAuthStatus('authenticated')}
+                setCurrentPage={setCurrentPage}
+              />
+            )}
+          />
+          <Route path="/register" element={<RegisterPage setCurrentPage={setCurrentPage} />} />
+          <Route
+            path="/game-menu"
+            element={renderAuthenticatedPage((
+              <GameMenu
+                onLogout={() => setAuthStatus('unauthenticated')}
+                setCurrentPage={setCurrentPage}
+                selectedModeName={GAME_MODES[selectedModeId].name}
+              />
+            ))}
+          />
           <Route path="/gacha" element={<GachaPage setCurrentPage={setCurrentPage} />} />
-          <Route path="/fruit-preview" element={<FruitPreviewPage />} />
           <Route
             path="/map-select"
             element={(
@@ -95,9 +148,9 @@ function App() {
           />
           <Route
             path="/game"
-            element={localStorage.getItem('token')
-              ? <GamePage onBack={goBack} gameMode={GAME_MODES[selectedModeId]} />
-              : <Navigate to="/login" replace state={{ notice: 'Đăng nhập để vào game.' }} />}
+            element={renderAuthenticatedPage(
+              <GamePage onBack={goBack} gameMode={GAME_MODES[selectedModeId]} />,
+            )}
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

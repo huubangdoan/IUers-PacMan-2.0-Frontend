@@ -4,26 +4,20 @@ import blinky from '../assets/Default Skin/ghosts/blinky.webp';
 import pinky from '../assets/Default Skin/ghosts/pinky.webp';
 import inky from '../assets/Default Skin/ghosts/inky.webp';
 import clyde from '../assets/Default Skin/ghosts/clyde.webp';
-import { DEFAULT_GAME_MODE, GAME_MODES } from '../game/data/modes';
+import { DEFAULT_GAME_MODE } from '../game/data/modes';
 import './GameMenu.css';
 
 export default function GameMenu({
+  onLogout,
   setCurrentPage,
-  selectedModeId = DEFAULT_GAME_MODE.id,
   selectedModeName,
-  onSelectMode,
 }) {
   const [panel, setPanel] = useState('menu');
-  const modeList = Object.values(GAME_MODES);
-  const activeMode = GAME_MODES[selectedModeId] ?? DEFAULT_GAME_MODE;
-
-  const handleModeChange = (event) => {
-    onSelectMode?.(event.target.value);
-  };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    onLogout();
     setCurrentPage('home');
   };
 
@@ -41,25 +35,8 @@ export default function GameMenu({
         {panel === 'menu' && (
           <>
             <p className="game-menu-current-map">
-              CURRENT MAP: {selectedModeName ?? activeMode.name}
+              CURRENT MAP: {selectedModeName ?? DEFAULT_GAME_MODE.name}
             </p>
-            <div className="game-menu-mode-group">
-              <label htmlFor="game-mode-select" className="game-menu-mode-label">
-                GAME MODE / MAP
-              </label>
-              <select
-                id="game-mode-select"
-                className="game-menu-mode-select"
-                value={activeMode.id}
-                onChange={handleModeChange}
-              >
-                {modeList.map((mode) => (
-                  <option key={mode.id} value={mode.id}>
-                    {mode.name}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div className="game-menu-actions">
               <button className="game-menu-primary" onClick={() => setCurrentPage('game')}>
                 START GAME
@@ -67,7 +44,6 @@ export default function GameMenu({
               <button onClick={() => setCurrentPage('map-select')}>MAP SELECT</button>
               <button onClick={() => setCurrentPage('gacha')}>GACHA &amp; SKINS</button>
               <button onClick={() => setPanel('instructions')}>HOW TO PLAY</button>
-              <button onClick={() => setCurrentPage('home')}>BACK TO HOME</button>
             </div>
           </>
         )}
@@ -75,8 +51,7 @@ export default function GameMenu({
         {panel === 'instructions' && (
           <div className="game-menu-panel">
             <h2>HOW TO PLAY</h2>
-            <p>Use the arrow keys to move Pac-Man, collect dots, and avoid ghosts.</p>
-            <p>These are introductory instructions; final controls and rules will be updated when gameplay is integrated.</p>
+            <p>Use the arrow keys or WASD to move Pac-Man, collect dots, and avoid ghosts.</p>
             <button onClick={() => setPanel('menu')}>BACK TO MENU</button>
           </div>
         )}
