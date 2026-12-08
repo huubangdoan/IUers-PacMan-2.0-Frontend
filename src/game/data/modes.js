@@ -8,13 +8,6 @@ export const GAME_MODES = Object.freeze({
     enabledFeatures: ['dots'],
     rules: { pointsPerDot: 10, randomGhostMoveChance: 0.7 },
   }),
-  compact: validateGameMode({
-    id: 'compact',
-    name: 'Compact Maze',
-    mapId: 'compact',
-    enabledFeatures: ['dots', 'playerSpeed'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.4 },
-  }),
 
   fog: validateGameMode({
     id: 'fog',

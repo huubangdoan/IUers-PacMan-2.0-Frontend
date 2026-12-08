@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import pacman from '../assets/Default Skin/right/1.webp';
 import blinky from '../assets/Default Skin/ghosts/blinky.webp';
-import pinky from '../assets/Default Skin/ghosts/pinky.webp';
-import inky from '../assets/Default Skin/ghosts/inky.webp';
 import clyde from '../assets/Default Skin/ghosts/clyde.webp';
+import inky from '../assets/Default Skin/ghosts/inky.webp';
+import pinky from '../assets/Default Skin/ghosts/pinky.webp';
+import pacman from '../assets/Default Skin/right/1.webp';
 import { DEFAULT_GAME_MODE } from '../game/data/modes';
 import './GameMenu.css';
 
@@ -25,7 +25,9 @@ export default function GameMenu({
     <section className="game-menu-page" aria-labelledby="game-menu-title">
       <div className="game-menu-card">
         <div className="game-menu-eyebrow">WELCOME TO THE MULTIVERSE</div>
-        <h1 id="game-menu-title" className="game-menu-title">IUers&apos; <span>Pac-Man</span></h1>
+        <h1 id="game-menu-title" className="game-menu-title">
+          IUers&apos; <span>Pac-Man</span>
+        </h1>
         <div className="game-menu-characters" aria-hidden="true">
           {[pacman, blinky, pinky, inky, clyde].map((img, index) => (
             <img key={index} src={img} alt="" />
@@ -56,7 +58,9 @@ export default function GameMenu({
           </div>
         )}
 
-        <button className="game-menu-signout" onClick={handleLogout}>LOG OUT</button>
+        <button className="game-menu-signout" onClick={handleLogout}>
+          LOG OUT
+        </button>
       </div>
     </section>
   );
