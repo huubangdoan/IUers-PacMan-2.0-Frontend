@@ -1,300 +1,698 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  getSkinCatalog, getSkinInventory, rollGacha, selectOwnedSkin,
+  getSkinCatalog,
+  getSkinInventory,
+  rollGacha,
+  selectOwnedSkin,
 } from '../services/gachaApi';
+
+import backImg from '../assets/Menu Graphics/back.webp';
+import mySkinsImg from '../assets/Menu Graphics/myskins.webp';
+import roll1Img from '../assets/Menu Graphics/roll1.webp';
+import rolls10Img from '../assets/Menu Graphics/rolls10.webp';
+import rolls100Img from '../assets/Menu Graphics/rolls100.webp';
+
 import './GachaPage.css';
 
-// Use the existing Pac-Man sprite assets; no duplicated images in this patch.
+// Dùng ảnh skin đã có trong dự án.
 const spriteFiles = import.meta.glob('../assets/Gacha Skin/**/right/1.webp', {
-  eager: true, query: '?url', import: 'default',
+  eager: true,
+  query: '?url',
+  import: 'default',
 });
+
 const spriteEntries = Object.entries(spriteFiles).map(([path, url]) => {
   const parts = path.split('/');
-  return { category: parts.at(-4), folder: parts.at(-3), url };
+  return {
+    category: parts.at(-4),
+    folder: parts.at(-3),
+    url,
+  };
 });
-const normalize = (value) => String(value ?? '')
-  .toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/pac\s*man/g, '').replace(/[^a-z0-9]/g, '');
-const rarityFromFolder = (folder) => folder?.replace(/\s*skin$/i, '').toLowerCase();
-const imageFor = (skin) => {
-  const name = normalize(skin.assetKey || skin.name || skin.skinName || skin.id);
-  const rarity = normalize(skin.rarity);
-  return spriteEntries.find((item) => normalize(item.folder) === name &&
-    (!rarity || normalize(rarityFromFolder(item.category)) === rarity))?.url ||
-    spriteEntries.find((item) => normalize(item.folder) === name)?.url || null;
-};
 
-// Catalog preview is cosmetic only. Do NOT use these values to roll or credit coins.
-const previewCatalog = spriteEntries.map(({ folder, category }, index) => ({
-  id: `preview-${index}`, name: folder, rarity: rarityFromFolder(category),
-  assetKey: folder, previewOnly: true,
-}));
+const normalize = (value) => String(value ?? '')
+  .toLowerCase()
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/pac\s*man/g, '')
+  .replace(/[^a-z0-9]/g, '');
+
+const rarityFromFolder = (folder) =>
+  folder?.replace(/\s*skin$/i, '').toLowerCase();
+
+function imageFor(skin) {
+  if (!skin || typeof skin !== 'object') return null;
+
+  const rarity = normalize(skin.rarity ?? skin.skin?.rarity);
+
+  const candidates = [
+    skin.assetKey,
+    skin.skin?.assetKey,
+    skin.name,
+    skin.skinName,
+    skin.skin?.name,
+    skin.id,
+    skin.skinId,
+  ].map(normalize).filter(Boolean);
+
+  for (const name of candidates) {
+    const match = spriteEntries.find(
+      (item) =>
+        normalize(item.folder) === name &&
+        (!rarity || normalize(rarityFromFolder(item.category)) === rarity)
+    );
+
+    if (match) return match.url;
+  }
+
+  for (const name of candidates) {
+    const match = spriteEntries.find(
+      (item) => normalize(item.folder) === name
+    );
+
+    if (match) return match.url;
+  }
+
+  return null;
+}
+
+const previewCatalog = spriteEntries.map(
+  ({ folder, category }, index) => ({
+    id: `preview-${index}`,
+    name: folder,
+    rarity: rarityFromFolder(category),
+    assetKey: folder,
+    previewOnly: true,
+  })
+);
 
 function unwrapArray(payload, keys) {
   if (Array.isArray(payload)) return payload;
-  for (const key of keys) if (Array.isArray(payload?.[key])) return payload[key];
+
+  for (const key of keys) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+  }
+
   if (Array.isArray(payload?.data)) return payload.data;
-  for (const key of keys) if (Array.isArray(payload?.data?.[key])) return payload.data[key];
+
+  for (const key of keys) {
+    if (Array.isArray(payload?.data?.[key])) {
+      return payload.data[key];
+    }
+  }
+
   return null;
 }
+
 function parseInventory(payload) {
-  const data = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
-  const raw = unwrapArray(data, ['skins', 'ownedSkins', 'inventory']);
-  if (!data || !raw) throw new Error('Inventory response không đúng định dạng. Cần thống nhất API contract với Backend.');
+  const data =
+    payload?.data && !Array.isArray(payload.data)
+      ? payload.data
+      : payload;
+
+  const raw = unwrapArray(data, [
+    'skins',
+    'ownedSkins',
+    'inventory',
+  ]);
+
+  if (!data || !raw) {
+    throw new Error(
+      'Inventory response không đúng định dạng. Cần thống nhất API contract với Backend.'
+    );
+  }
+
   return {
     balance: data.balance ?? data.coinBalance ?? data.coins,
-    selectedSkinId: data.selectedSkinId ?? data.selectedSkin?.id ?? null,
-    ownedIds: new Set(raw.map((skin) => String(typeof skin === 'object'
-      ? skin.skinId ?? skin.id ?? skin.skin?.id : skin)).filter((id) => id !== 'undefined')),
+
+    selectedSkinId:
+      data.selectedSkinId ?? data.selectedSkin?.id ?? null,
+
+    ownedIds: new Set(
+      raw
+        .map((skin) =>
+          String(
+            typeof skin === 'object'
+              ? skin.skinId ?? skin.id ?? skin.skin?.id
+              : skin
+          )
+        )
+        .filter((id) => id !== 'undefined')
+    ),
   };
 }
+
 function parseCatalog(payload) {
-  const rows = unwrapArray(payload, ['skins', 'catalog', 'items']);
-  if (!rows) throw new Error('Catalog response không đúng định dạng. Cần thống nhất API contract với Backend.');
+  const rows = unwrapArray(payload, [
+    'skins',
+    'catalog',
+    'items',
+  ]);
+
+  if (!rows) {
+    throw new Error('Catalog response không đúng định dạng.');
+  }
+
   return rows;
 }
+
 function safeNumber(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
+
 function randomKey() {
   return typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
     : `gacha-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export default function GachaPage({ setCurrentPage }) {
-  const [catalog, setCatalog] = useState([]);
+function rewardsFrom(result) {
+  if (!result) return [];
+
+  const list = unwrapArray(result, [
+    'results',
+    'rewards',
+    'skins',
+    'items',
+  ]);
+
+  if (list) return list;
+
+  // Một số API trả về một skin duy nhất.
+  if (
+    result.skin ||
+    result.skinId ||
+    result.skinName ||
+    result.assetKey ||
+    result.rarity ||
+    result.reward
+  ) {
+    return [result.reward ?? result];
+  }
+
+  return [];
+}
+
+function rewardSkin(reward) {
+  if (!reward || typeof reward !== 'object') {
+    return {
+      name: String(reward ?? 'Skin'),
+    };
+  }
+
+  const nested =
+    reward.skin && typeof reward.skin === 'object'
+      ? reward.skin
+      : {};
+
+  return {
+    ...nested,
+    ...reward,
+
+    name:
+      reward.name ??
+      reward.skinName ??
+      nested.name ??
+      nested.skinName ??
+      'Skin',
+
+    assetKey:
+      reward.assetKey ?? nested.assetKey,
+
+    rarity:
+      reward.rarity ?? nested.rarity,
+  };
+}
+
+const ROLL_OPTIONS = [
+  {
+    count: 1,
+    img: roll1Img,
+    label: '1 ROLL',
+  },
+  {
+    count: 10,
+    img: rolls10Img,
+    label: '10 ROLLS',
+  },
+  {
+    count: 100,
+    img: rolls100Img,
+    label: '100 ROLLS',
+  },
+];
+
+export default function GachaPage({
+  setCurrentPage,
+  initialView = 'roll',
+}) {  const [catalog, setCatalog] = useState([]);
   const [inventory, setInventory] = useState(null);
+
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
   const [result, setResult] = useState(null);
-  const pendingKey = useRef(null);
-  const mounted = useRef(true);
+const [view, setView] = useState(initialView);
   const [loaded, setLoaded] = useState(false);
 
+  const pendingKey = useRef(null);
+  const mounted = useRef(false);
+
+  // Đồng bộ catalog và inventory từ Backend.
   const refresh = useCallback(async () => {
-    setBusy('refresh'); setError(''); setNotice('');
+    setBusy('refresh');
+    setError('');
+
     try {
-      const [cat, inv] = await Promise.all([getSkinCatalog(), getSkinInventory()]);
+      const [cat, inv] = await Promise.all([
+        getSkinCatalog(),
+        getSkinInventory(),
+      ]);
+
       const normalizedCatalog = parseCatalog(cat);
       const normalizedInventory = parseInventory(inv);
+
       if (!mounted.current) return;
+
       setCatalog(normalizedCatalog);
       setInventory(normalizedInventory);
       setLoaded(true);
-      setNotice('Đã đồng bộ dữ liệu từ Backend.');
+      setNotice('Dữ liệu đã đồng bộ với Backend.');
     } catch {
       if (!mounted.current) return;
+
       setLoaded(false);
-      setError('Không thể tải dữ liệu Gacha từ Backend. Hãy thử làm mới sau.');
+      setError(
+        'Không tải được catalog hoặc inventory từ Backend. Hãy thử làm mới.'
+      );
     } finally {
-      if (mounted.current) setBusy('');
+      if (mounted.current) {
+        setBusy('');
+      }
     }
   }, []);
 
   useEffect(() => {
     mounted.current = true;
     refresh();
-    return () => { mounted.current = false; };
+
+    return () => {
+      mounted.current = false;
+    };
   }, [refresh]);
 
-  const displayCatalog = useMemo(() => loaded ? catalog : previewCatalog, [loaded, catalog]);
+  const displayCatalog = useMemo(
+    () => (loaded ? catalog : previewCatalog),
+    [loaded, catalog]
+  );
+
   const money = safeNumber(inventory?.balance);
 
+  const rewards = useMemo(
+    () => rewardsFrom(result),
+    [result]
+  );
+
+  // Quay Gacha: kết quả do Backend quyết định.
   const handleRoll = async (count) => {
-    if (!loaded || busy || !inventory) return;
-    // Persist across retry of the *same* operation, including network errors.
-    const key = pendingKey.current?.count === count ? pendingKey.current.key : randomKey();
+    if (!loaded || busy || !inventory || money === null) {
+      return;
+    }
+
+    const key =
+      pendingKey.current?.count === count
+        ? pendingKey.current.key
+        : randomKey();
+
     pendingKey.current = { count, key };
-    setBusy(`roll-${count}`); setError(''); setNotice(''); setResult(null);
+
+    setBusy(`roll-${count}`);
+    setError('');
+    setNotice('');
+
     try {
       const reply = await rollGacha(count, key);
+
       if (!mounted.current) return;
-      const data = reply?.data ?? reply;
-      // Treat server roll results as read-only: no client-side randomization.
-      setResult(data);
+
+      setResult(reply?.data ?? reply);
+      setView('result');
       pendingKey.current = null;
-      // Re-query authoritative state (works even if roll response fields vary).
+
       try {
         const fresh = await getSkinInventory();
-        if (mounted.current) setInventory(parseInventory(fresh));
+
+        if (mounted.current) {
+          setInventory(parseInventory(fresh));
+        }
       } catch {
-        if (mounted.current) setNotice('Roll thành công, nhưng chưa làm mới được ví; hãy chọn Refresh.');
+        if (mounted.current) {
+          setNotice(
+            'Quay thành công, nhưng chưa cập nhật được số dư. Hãy nhấn Làm mới.'
+          );
+        }
       }
     } catch {
       if (mounted.current) {
-        setError('Backend chưa xác nhận lượt quay. Thử lại cùng gói để dùng lại mã yêu cầu.');
+        setError(
+          'Backend chưa xác nhận lượt quay. Thử lại cùng gói để sử dụng lại mã yêu cầu.'
+        );
       }
     } finally {
-      if (mounted.current) setBusy('');
+      if (mounted.current) {
+        setBusy('');
+      }
     }
   };
 
+  // Trang bị skin đã sở hữu.
   const handleEquip = async (skinId) => {
     if (!loaded || busy) return;
-    setBusy(`equip-${skinId}`); setError(''); setNotice('');
+
+    setBusy(`equip-${skinId}`);
+    setError('');
+    setNotice('');
+
     try {
       await selectOwnedSkin(skinId);
+
       const fresh = await getSkinInventory();
+
       if (mounted.current) {
         setInventory(parseInventory(fresh));
-        setNotice('Đã đồng bộ skin được chọn từ Backend.');
+        setNotice('Đã trang bị skin và đồng bộ Backend.');
       }
     } catch {
-      if (mounted.current) setError('Backend chưa xác nhận thay đổi skin. Hãy thử lại sau.');
+      if (mounted.current) {
+        setError(
+          'Backend chưa xác nhận thay đổi skin. Vui lòng thử lại.'
+        );
+      }
     } finally {
-      if (mounted.current) setBusy('');
+      if (mounted.current) {
+        setBusy('');
+      }
     }
   };
 
-  const results = result ? unwrapArray(result, ['results', 'rewards', 'skins', 'items']) : null;
-  const feedback = error
-    ? { kind: 'error', text: error }
-    : !loaded
-      ? {
-        kind: 'offline',
-        text: busy === 'refresh'
-          ? 'Đang tải số dư và bộ sưu tập từ Backend…'
-          : 'Backend chưa đồng bộ. Số dư, quyền sở hữu và giao dịch hiện chưa khả dụng.',
-      }
-      : notice
-        ? { kind: 'notice', text: notice }
-        : null;
+  // BACK ở màn chính sẽ về Game Menu.
+  // BACK ở Result / My Skins sẽ về Gacha.
+ const handleBack = () => {
+  if (view === 'skins' && initialView === 'skins') {
+    setCurrentPage('game-menu');
+    return;
+  }
+
+  if (view !== 'roll') {
+    setError('');
+    setView('roll');
+    return;
+  }
+
+  setCurrentPage('game-menu');
+};
 
   return (
-    <section className="gacha-page">
+    <section className="gacha-page" aria-label="Gacha">
       <div className="gacha-shell">
-        <header className="gacha-header">
-          <div>
-            <p className="gacha-eyebrow">IUers&apos; PAC-MAN / COSMETICS</p>
-            <h1>GACHA <span>&amp; SKINS</span></h1>
-          </div>
-          <div className="gacha-top-actions">
-            <div className="gacha-wallet" aria-label="Coin balance">
-              <span aria-hidden="true">🪙</span>
-              <strong>{money === null ? '—' : money.toLocaleString('en-US')}</strong>
-              <small>COINS</small>
-            </div>
-            <div className="gacha-header-buttons">
-              <button
-                type="button"
-                className="gacha-ghost-btn"
-                onClick={refresh}
-                disabled={!!busy}
-              >
-                {busy === 'refresh' ? 'Đang tải…' : 'Làm mới'}
-              </button>
-              <button
-                type="button"
-                className="gacha-ghost-btn"
-                onClick={() => setCurrentPage('game-menu')}
-              >
-                ← Back to Menu
-              </button>
-            </div>
-          </div>
-        </header>
 
-        {feedback && (
-          <div
-            className={`gacha-feedback gacha-feedback--${feedback.kind}`}
-            role={feedback.kind === 'error' ? 'alert' : 'status'}
+        {/* ===== TOP ACTIONS ===== */}
+
+        <div className="gacha-toolbar">
+          <button
+            type="button"
+            className="gacha-image-btn gacha-back"
+            onClick={handleBack}
+            aria-label={
+              view === 'roll'
+                ? 'Back to Game Menu'
+                : 'Back to Gacha'
+            }
           >
-            {feedback.text}
-          </div>
-        )}
+            <img src={backImg} alt="" />
+          </button>
 
-        <section className="gacha-feature" aria-labelledby="gacha-roll-title">
-          <div className="gacha-feature-copy">
-            <p className="gacha-eyebrow">SERVER-MANAGED</p>
-            <h2 id="gacha-roll-title">Quay Gacha</h2>
-            <p>Số dư và kết quả quay được xác nhận bởi Backend.</p>
-          </div>
-          <div className="gacha-roll-buttons">
-            {[1, 10, 100].map((count) => {
-              return (
-                <button
-                  type="button"
-                  key={count}
-                  disabled={!loaded || !!busy || money === null}
-                  onClick={() => handleRoll(count)}
-                >
-                  <strong>{busy === `roll-${count}` ? 'Đang quay…' : `QUAY ×${count}`}</strong>
-                </button>
-              );
-            })}
-          </div>
-          {result && (
-            <div className="gacha-result" role="status">
-              <h3>Kết quả từ Backend</h3>
-              {results ? (
-                results.length > 0 ? (
-                  <ul>
-                    {results.map((item, index) => {
-                      const reward = item && typeof item === 'object' ? item : { name: item };
-                      return (
-                        <li key={reward.id ?? reward.skinId ?? index}>
-                          {String(reward.name ?? reward.skinName ?? reward.skinId ?? reward.id ?? 'Skin')}
-                          {reward.rarity ? ` — ${String(reward.rarity)}` : ''}
-                          {reward.duplicate ? ' (trùng)' : ''}
-                          {reward.refund ? ` · Hoàn ${String(reward.refund)} coin` : ''}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : <p>Backend không trả về vật phẩm trong danh sách kết quả.</p>
-              ) : <p>Backend đã phản hồi; không có danh sách vật phẩm để hiển thị.</p>}
-            </div>
+          {view !== 'skins' && (
+            <button
+              type="button"
+              className="gacha-image-btn gacha-my-skins"
+              onClick={() => {
+                setError('');
+                setView('skins');
+              }}
+              aria-label="My Skins"
+            >
+              <img src={mySkinsImg} alt="" />
+            </button>
           )}
-        </section>
-
-        <div className="gacha-section-heading">
-          <div>
-            <p className="gacha-eyebrow">COSMETICS</p>
-            <h2>Skin Collection</h2>
-            <p>{loaded ? 'Skin ownership and selection from Backend.' : 'Local art preview; ownership is not available offline.'}</p>
-          </div>
         </div>
-        <div className="gacha-grid">
-          {displayCatalog.map((skin, index) => {
-            const owned = loaded && inventory?.ownedIds.has(String(skin.id));
-            const selected = loaded && String(inventory?.selectedSkinId) === String(skin.id);
-            const rarity = String(skin.rarity || 'skin').toLowerCase();
-            const image = imageFor(skin);
-            return (
-              <article className={`gacha-skin-card rarity-${rarity}`} key={`${skin.id}-${index}`}>
-                <div className="gacha-card-top">
-                  <span className="gacha-rarity">{rarity}</span>
-                  {selected && <span className="gacha-equipped">ĐANG DÙNG</span>}
-                </div>
-                <div className="gacha-sprite-wrap">
-                  {image
-                    ? <img src={image} alt="" />
-                    : <span aria-hidden="true">◉</span>}
-                </div>
-                <h3>{skin.name || skin.skinName || String(skin.id)}</h3>
-                <p className="gacha-card-caption">
-                  {!loaded ? 'Ảnh xem trước' : owned ? 'Đã sở hữu' : 'Chưa sở hữu'}
-                </p>
-                {loaded && owned && (
+
+        {/* ===== MAIN GACHA SCREEN ===== */}
+
+        {view === 'roll' && (
+          <main className="gacha-stage gacha-stage--roll">
+            <div className="gacha-roll-layout">
+            <h1 className="gacha-title">
+              GACHA
+            </h1>
+
+            <div className="gacha-info-panel">
+              <div className="gacha-balance-label">
+                TOTAL ENERGY
+              </div>
+
+              <div className="gacha-balance-value">
+                {money === null
+                  ? '—'
+                  : money.toLocaleString('en-US')}
+
+                {' '}
+                <span>pts</span>
+              </div>
+
+              
+<div className="gacha-cost-info">
+  <p>Cost: 1.600 pts/Roll</p>
+  <p>Refund: +800 pts</p>
+</div>
+
+
+              <div className="gacha-roll-buttons">
+                {ROLL_OPTIONS.map(({ count, img, label }) => (
                   <button
                     type="button"
-                    disabled={selected || !!busy}
-                    onClick={() => handleEquip(skin.id)}
+                    key={count}
+                    className="gacha-image-btn gacha-roll-btn"
+                    onClick={() => handleRoll(count)}
+                    disabled={
+                      !loaded ||
+                      !!busy ||
+                      money === null
+                    }
+                    aria-label={label}
                   >
-                    {busy === `equip-${skin.id}` ? 'Đang chọn…' : selected ? 'Đang dùng' : 'Trang bị'}
+                    <img src={img} alt="" />
+
+                    {busy === `roll-${count}` && (
+                      <span className="gacha-busy-label">
+                        ĐANG QUAY…
+                      </span>
+                    )}
                   </button>
-                )}
-              </article>
-            );
-          })}
-        </div>
-        {loaded && displayCatalog.length === 0 && (
-          <p className="gacha-empty">Backend chưa trả về skin nào trong catalog.</p>
+                ))}
+              </div>
+            </div>
+            </div>
+          </main>
         )}
+
+        {/* ===== GACHA RESULT SCREEN ===== */}
+
+        {view === 'result' && (
+          <main className="gacha-stage gacha-stage--result">
+            <h1 className="gacha-title">
+              GACHA RESULT
+            </h1>
+
+            {rewards.length > 0 ? (
+              <div className="gacha-results-grid">
+                {rewards.map((reward, index) => {
+                  const skin = rewardSkin(reward);
+                  const image = imageFor(skin);
+
+                  const refund = safeNumber(
+                    reward?.refund ?? reward?.refundAmount
+                  );
+
+                  const duplicate = Boolean(
+                    reward?.duplicate ?? reward?.isDuplicate
+                  );
+
+                  const name = String(
+                    skin.name ||
+                    skin.skinId ||
+                    skin.id ||
+                    'Skin'
+                  );
+
+                  const rarity = String(
+                    skin.rarity || 'Unknown'
+                  );
+
+                  return (
+                    <article
+                      className="gacha-result-card"
+                      key={`${skin.id ?? skin.skinId ?? name}-${index}`}
+                    >
+                      <div className="gacha-result-sprite">
+                        {image ? (
+                          <img src={image} alt={name} />
+                        ) : (
+                          <span aria-hidden="true">?</span>
+                        )}
+                      </div>
+
+                      <h2>{name}</h2>
+
+                      <p className="gacha-result-rarity">
+                        {rarity.toUpperCase()}
+                      </p>
+
+                      {duplicate && (
+                        <p className="gacha-duplicate">
+                          DUPLICATED
+                          {refund !== null
+                            ? ` +${refund.toLocaleString('en-US')} pts`
+                            : ''}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="gacha-result-card gacha-result-fallback">
+                <h2>Backend đã phản hồi lượt quay</h2>
+
+                <p>
+                  Không tìm thấy danh sách skin theo định dạng
+                  hiện đang hỗ trợ. Cần kiểm tra response API.
+                </p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="gacha-text-button"
+              onClick={() => setView('roll')}
+            >
+              ROLL AGAIN
+            </button>
+          </main>
+        )}
+
+        {/* ===== MY SKINS SCREEN ===== */}
+
+        {view === 'skins' && (
+          <main className="gacha-stage gacha-stage--skins">
+            <h1 className="gacha-title">
+              MY SKINS
+            </h1>
+
+            <p className="gacha-skins-caption">
+              {loaded
+                ? 'Bộ sưu tập và skin đang trang bị từ Backend.'
+                : 'Chỉ xem trước ảnh skin, chưa xác nhận quyền sở hữu.'}
+            </p>
+
+            <div className="gacha-grid">
+              {displayCatalog.map((skin, index) => {
+                const owned =
+                  loaded &&
+                  inventory?.ownedIds.has(String(skin.id));
+
+                const selected =
+                  loaded &&
+                  String(inventory?.selectedSkinId) ===
+                    String(skin.id);
+
+                const image = imageFor(skin);
+
+                const rarity = String(
+                  skin.rarity || 'skin'
+                ).toLowerCase();
+
+                return (
+                  <article
+                    className={`gacha-skin-card rarity-${rarity}`}
+                    key={`${skin.id}-${index}`}
+                  >
+                    <div className="gacha-card-top">
+                      <span className="gacha-rarity">
+                        {rarity}
+                      </span>
+
+                      {selected && (
+                        <span className="gacha-equipped">
+                          ĐANG DÙNG
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="gacha-sprite-wrap">
+                      {image ? (
+                        <img src={image} alt="" />
+                      ) : (
+                        <span aria-hidden="true">?</span>
+                      )}
+                    </div>
+
+                    <h2>
+                      {skin.name ||
+                        skin.skinName ||
+                        String(skin.id)}
+                    </h2>
+
+                    <p className="gacha-card-caption">
+                      {!loaded
+                        ? 'Ảnh xem trước'
+                        : owned
+                          ? 'Đã sở hữu'
+                          : 'Chưa sở hữu'}
+                    </p>
+
+                    {loaded && owned && (
+                      <button
+                        type="button"
+                        disabled={selected || !!busy}
+                        onClick={() => handleEquip(skin.id)}
+                      >
+                        {busy === `equip-${skin.id}`
+                          ? 'Đang chọn…'
+                          : selected
+                            ? 'Đang dùng'
+                            : 'Trang bị'}
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            {loaded && displayCatalog.length === 0 && (
+              <p>Backend chưa trả về skin nào.</p>
+            )}
+          </main>
+        )}
+
+        {/* ===== ERROR / NOTICE ===== */}
       </div>
     </section>
   );
