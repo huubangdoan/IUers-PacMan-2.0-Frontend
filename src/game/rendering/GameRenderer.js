@@ -64,7 +64,7 @@ export default class GameRenderer {
     this.dotsContext.clearRect(col * this.tileSize, row * this.tileSize, this.tileSize, this.tileSize);
   }
 
-  drawSpecialTiles(timestamp) {
+  drawSpecialTiles(timestamp, sprites = {}) {
     const { context, map, tileSize } = this;
     const pulse = (Math.sin(timestamp / 200) + 1) / 2;
 
@@ -73,9 +73,23 @@ export default class GameRenderer {
         const tile = map[row][col];
         if (tile < 7) continue;
 
-        context.save();
+        
         const x = col * tileSize;
         const y = row * tileSize;
+
+         // Ưu tiên dùng ảnh trong assets/Chao Tiles
+      const img = tile === 7 ? sprites['Chao Tiles/teleport.webp']
+        : tile === 8 ? sprites['Chao Tiles/dead.webp']
+        : sprites['Chao Tiles/wallHack.webp'];
+      if (img) {
+        context.save();
+        context.globalAlpha = 0.85 + pulse * 0.15;
+        context.drawImage(img, x, y, tileSize, tileSize);
+        context.restore();
+        continue;
+      }
+      
+      context.save();
 
         if (tile === 7) {
           // Teleport Tile (Tím)
@@ -110,7 +124,7 @@ export default class GameRenderer {
     context.drawImage(this.backgroundCanvas, 0, 0);
     context.drawImage(this.dotsCanvas, 0, 0);
 
-    this.drawSpecialTiles(timestamp);
+    this.drawSpecialTiles(timestamp, sprites);
 
     normalizeVisibleFruits(fruits, this.map).forEach((fruit) => {
       const sprite = sprites[`fruit/${fruit.fruitType}.webp`];
