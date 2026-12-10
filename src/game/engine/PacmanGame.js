@@ -1,18 +1,19 @@
 import { loadSprites } from '../assets/sprites';
-import { loadFruitSprites } from '../fruitSprites';
-import { normalizeVisibleFruits } from '../fruitCatalog';
-import { normalizeServerEffects, getAuthoritativeFinishMessage } from '../fruitEffectsState';
 import { validateGameMode } from '../contracts/GameMode';
 import { validateMapDefinition } from '../contracts/MapDefinition';
 import { getMapDefinition } from '../data/maps';
 import { DEFAULT_GAME_MODE, getGameMode } from '../data/modes';
 import FeatureManager from '../features/FeatureManager';
+import { normalizeVisibleFruits } from '../fruitCatalog';
+import { getAuthoritativeFinishMessage, normalizeServerEffects } from '../fruitEffectsState';
+import { loadFruitSprites } from '../fruitSprites';
 import GameRenderer from '../rendering/GameRenderer';
 import EntityFactory from './EntityFactory';
 import GameSocket from './GameSocket';
 import GameStateMachine from './GameStateMachine';
 import KeyboardController from './KeyboardController';
 import { getNeighbor, isOpenTile } from './directions';
+const BACKEND_SUPPORTS_EVENTS = false; // đổi thành true khi backend hỗ trợ LIFE_LOST và TELEPORT
 
 export default class PacmanGame {
   constructor(canvas, {
@@ -29,6 +30,8 @@ export default class PacmanGame {
     onSaveFailed,
     onFruitEffects,
     onGameResult,
+    onLives,
+    
   }) {
     const requestedMode = validateGameMode(typeof gameMode === 'string' ? getGameMode(gameMode) : gameMode);
     this.gameMode = getGameMode(requestedMode.id);
@@ -74,6 +77,12 @@ export default class PacmanGame {
     this.unsubscribers = [];
     this.wallPassTimeout = null;
     this.wallPassEndTime = 0;
+    this.lives = 3;
+    this.invulnerableUntil = 0;
+    this.onLives = onLives; // thêm onLives vào tham số constructor để HUD hiển thị
+    this.lives = 3;
+    this.invulnerableUntil = 0;
+    this.totalDots = this.map.flat().filter((t) => t === 0 || t >= 7).length; // gồm cả ô 8
   }
 
   async start() {
@@ -186,8 +195,14 @@ export default class PacmanGame {
     if (!this.player.movement || !this.player.advance(deltaSeconds)) return;
 
     const currentCell = this.player.getCell();
-    this.handleSpecialTiles(currentCell);
+    
     this.features.onPlayerEnterCell(this, currentCell);
+    if (this.collected.size >= this.totalDots) {
+      this.onMessage?.('Bạn đã thắng!');
+      this.finish();
+  return;
+}
+    this.handleSpecialTiles(currentCell);
     this.startNextPlayerMove(true);
   }
 
@@ -204,12 +219,21 @@ export default class PacmanGame {
       if (emptyCells.length > 0) {
         const randomTarget = emptyCells[Math.floor(Math.random() * emptyCells.length)];
         this.player.correctPosition(randomTarget.row, randomTarget.col);
+        if (BACKEND_SUPPORTS_EVENTS) {
+         this.sequence += 1;
+        this.socket.sendEvent({
+          type: 'TELEPORT',
+          sequence: this.sequence,
+          from: { row: cell.row, col: cell.col },
+          row: target.row,
+          col: target.col,
+          timestamp: Date.now(),
+        });}
         this.onMessage?.('Dịch chuyển ngẫu nhiên!');
       }
     } else if (tileType === 8) {
       // Trap Tile: Sập bẫy
-      this.onMessage?.('Bạn đã lỡ sập bẫy!');
-      this.finish();
+      if (Date.now() >= this.invulnerableUntil) this.loseLife('trap', 'Bạn đã sập bẫy!');
     } else if (tileType === 9) {
       // Wall Pass Tile: Xuyên tường trong 850ms
       this.player.canPassWall = true;
@@ -324,4 +348,41 @@ export default class PacmanGame {
     this.unsubscribers.forEach((unsubscribe) => unsubscribe());
     this.socket.close();
   }
+
+   // MỚI: trừ mạng (dùng cho cả bẫy và ghost)
+  loseLife(cause, message) {
+    this.lives -= 1;
+    this.onLives?.(this.lives);
+    this.onMessage?.(`${message} Còn ${Math.max(this.lives, 0)} mạng`);
+    if (this.lives <= 0) {
+      this.finish();
+      return;
+    }
+    const spawn = this.mapDefinition.spawns.player;
+    this.player.correctPosition(spawn.row, spawn.col);
+    this.invulnerableUntil = Date.now() + 1500;
+    if (BACKEND_SUPPORTS_EVENTS) {
+    this.sequence += 1;
+    this.socket.sendEvent({
+      type: 'LIFE_LOST',
+      cause,
+      sequence: this.sequence,
+      row: spawn.row,
+      col: spawn.col,
+      lives: this.lives,
+      timestamp: Date.now(),
+    });}
+  }
+
+  // MỚI: va chạm ghost
+  checkGhostCollision() {
+    if (Date.now() < this.invulnerableUntil) return;
+    const p = this.player.getRenderPosition();
+    const hit = this.ghosts.some((ghost) => {
+      const g = ghost.getRenderPosition();
+      return Math.hypot(p.row - g.row, p.col - g.col) < 0.6;
+    });
+    if (hit) this.loseLife('ghost', 'Bạn bị ma bắt!');
+  }
+
 }

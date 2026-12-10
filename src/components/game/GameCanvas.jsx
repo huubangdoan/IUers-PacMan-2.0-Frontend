@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { DEFAULT_GAME_MODE } from '../../game/data/modes';
 import PacmanGame from '../../game/engine/PacmanGame';
 import FruitEffects from '../FruitEffects';
-import { DEFAULT_GAME_MODE } from '../../game/data/modes';
 
 function getWebSocketUrl() {
   if (import.meta.env.VITE_WS_BASE_URL) return import.meta.env.VITE_WS_BASE_URL;
@@ -13,6 +13,12 @@ function getWebSocketUrl() {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/ws/game`;
 }
+
+const formatTime = (total) => {
+  const m = String(Math.floor(total / 60)).padStart(2, '0');
+  const s = String(total % 60).padStart(2, '0');
+  return `${m}:${s}`;
+};
 
 function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_GAME_MODE }) {
   const canvasRef = useRef(null);
@@ -26,8 +32,18 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   const [gameMessage, setGameMessage] = useState('');
   const [fruitEffects, setFruitEffects] = useState([]);
   const [gameResult, setGameResult] = useState(null);
+  const [lives, setLives] = useState(3);      // MỚI
+  const [seconds, setSeconds] = useState(0);  // MỚI
+
 
   onBackRef.current = onBack;
+
+  // MỚI: đếm giờ khi đang chơi, dừng khi có kết quả
+  useEffect(() => {
+    if (!isConnected || gameResult) return undefined;
+    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [isConnected, gameResult]);
 
   const handleBack = () => {
     if (!isConnected) {
@@ -39,6 +55,8 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   };
 
   useEffect(() => {
+     setLives(3);     // MỚI: reset khi tạo game mới
+     setSeconds(0);   // MỚI
     const game = new PacmanGame(canvasRef.current, {
       tileSize,
       socketUrl: getWebSocketUrl(),
@@ -48,6 +66,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       onConnected: setIsConnected,
       onScore: setScore,
       onBestScore: setBestScore,
+      onLives: setLives,   // MỚI
       onMessage: setGameMessage,
       onFruitEffects: setFruitEffects,
       onGameResult: setGameResult,
@@ -74,6 +93,8 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       <div className="game-hud">
         <button type="button" className="game-back-button" onClick={handleBack}>← Trang chủ</button>
         <span>Điểm: <strong>{score}</strong></span>
+        <span>Mạng: <strong>{'❤'.repeat(Math.max(lives, 0))}</strong></span>
+        <span>Thời gian: <strong>{formatTime(seconds)}</strong></span>
         {bestScore !== null && <span>Điểm cao nhất: <strong>{bestScore}</strong></span>}
         <span className="game-connection">{connection}</span>
         <button type="button" disabled={!isConnected} onClick={() => gameRef.current?.finish()}>
