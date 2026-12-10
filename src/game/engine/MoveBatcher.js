@@ -28,6 +28,6 @@ export default class MoveBatcher {
     if (this.buffer.length === 0) return;
     const moves = this.buffer;
     this.buffer = [];
-    moves.forEach((move) => this.send({ type: 'MOVE', ...moves }));
+    moves.forEach((move) => this.send({ type: 'MOVE', ...move }));
   }
 }

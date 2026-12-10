@@ -44,6 +44,7 @@ class PlayingState extends GameState {
   update(game, deltaSeconds) {
     game.advancePlayer(deltaSeconds);
     game.updateGhosts(deltaSeconds);
+    game.checkGhostCollision();
   }
 
   handleCommand(game, command) {

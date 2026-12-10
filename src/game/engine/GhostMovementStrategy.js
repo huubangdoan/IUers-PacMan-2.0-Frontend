@@ -61,7 +61,8 @@ export class BfsChaseStrategy extends GhostStrategy {
       CARDINAL_DIRECTIONS.forEach((direction) => {
         const target = getNeighbor(cell, direction);
         const key = keyOf(target);
-        if (visited.has(key) || !isOpenTile(map, target.row, target.col)) return;
+        const isPlayerCell = target.row === player.row && target.col === player.col;
+        if (visited.has(key) || !(isOpenTile(map, target.row, target.col) || isPlayerCell)) return;
 
         visited.add(key);
         // Nếu cell là ô xuất phát thì bước đầu là hướng này,
@@ -82,6 +83,6 @@ export class WeightedGhostStrategy {
 
   choose(ghost, player, map) {
     const strategy = Math.random() < this.randomChance ? this.random : this.chase;
-    return strategy.choose(ghost, player, map);
+    return strategy.choose(ghost, player, map) ?? this.random.choose(ghost, player, map);
   }
 }

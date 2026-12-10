@@ -44,6 +44,11 @@ export default class GameSocket {
     this.batcher.add({ sequence, direction, row, col, timestamp });
   }
 
+  sendEvent(message) {
+  this.batcher.flush();
+  this.send(message);
+}
+
   finish() {
     this.batcher.flush();// gửi nốt các bước còn trong hàng đợi trước khi kết thúc
     this.send({ type: 'FINISH' });
