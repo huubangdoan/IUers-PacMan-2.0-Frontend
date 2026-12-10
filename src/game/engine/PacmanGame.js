@@ -1,4 +1,5 @@
 import { loadSprites } from '../assets/sprites';
+import { loadEquippedSkinSprites } from '../assets/equippedSkinSprites';
 import { loadFruitSprites } from '../fruitSprites';
 import { normalizeVisibleFruits } from '../fruitCatalog';
 import { normalizeServerEffects, getAuthoritativeFinishMessage } from '../fruitEffectsState';
@@ -76,33 +77,99 @@ export default class PacmanGame {
     this.wallPassEndTime = 0;
   }
 
-  async start() {
-    this.keyboard.start();
-    this.unsubscribers = [
-      this.socket.on('message', this.handleSocketMessage),
-      this.socket.on('error', (error) => {
-        this.stateMachine.handleMessage(this, { type: 'ERROR', message: error.message });
-      }),
-      this.socket.on('close', () => this.stateMachine.handleClose(this)),
-    ];
+  
+async start() {
+  this.keyboard.start();
 
-    try {
-      const [sprites, fruitSprites] = await Promise.all([loadSprites(), loadFruitSprites()]);
-      this.sprites = { ...sprites, ...fruitSprites };
-      if (this.disposed) return;
-      this.renderer.initialize(this.sprites, this.collected, {
+  this.unsubscribers = [
+    this.socket.on('message', this.handleSocketMessage),
+
+    this.socket.on('error', (error) => {
+      this.stateMachine.handleMessage(this, {
+        type: 'ERROR',
+        message: error.message,
+      });
+    }),
+
+    this.socket.on('close', () => {
+      this.stateMachine.handleClose(this);
+    }),
+  ];
+
+  try {
+    // Tải sprite mặc định và trái cây.
+    const [sprites, fruitSprites] = await Promise.all([
+      loadSprites(),
+      loadFruitSprites(),
+    ]);
+
+    if (this.disposed) return;
+
+    this.sprites = {
+      ...sprites,
+      ...fruitSprites,
+    };
+
+    // Khởi tạo renderer như cũ.
+    this.renderer.initialize(
+      this.sprites,
+      this.collected,
+      {
         dotsEnabled: this.features.hasEnabled('dots'),
         fog: this.mapDefinition.fog ?? null,
+      }
+    );
+
+    // Khởi tạo các tính năng gameplay.
+    this.features.initialize(this);
+
+    // Giữ nguyên kết nối WebSocket.
+    this.connect();
+
+    // Bắt đầu vòng lặp render.
+    this.frame = this.frame.bind(this);
+
+    this.animationFrame =
+      window.requestAnimationFrame(this.frame);
+
+    // =====================================
+    // TẢI SKIN ĐÃ TRANG BỊ
+    // =====================================
+    // Chạy độc lập, không chặn gameplay.
+    // Nếu Backend lỗi, dùng sprite mặc định.
+
+    void loadEquippedSkinSprites()
+      .then((skinSprites) => {
+        if (this.disposed) return;
+
+        this.renderer.setEquippedSkinSprites(
+          skinSprites
+        );
+      })
+      .catch((error) => {
+        console.warn(
+          'Không thể tải skin đã trang bị. Sử dụng skin mặc định.',
+          error
+        );
+
+        if (!this.disposed) {
+          this.renderer.setEquippedSkinSprites(null);
+        }
       });
-      this.features.initialize(this);
-      this.connect();
-      this.frame = this.frame.bind(this);
-      this.animationFrame = window.requestAnimationFrame(this.frame);
-    } catch (error) {
-      console.error('Không tải được sprite game:', error);
-      this.setConnection('Không tải được hình ảnh game.');
-    }
+
+  } catch (error) {
+    if (this.disposed) return;
+
+    console.error(
+      'Không tải được sprite game:',
+      error
+    );
+
+    this.setConnection(
+      'Không tải được hình ảnh game.'
+    );
   }
+}
 
   connect() {
     const token = localStorage.getItem('token');
