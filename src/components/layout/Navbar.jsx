@@ -7,14 +7,13 @@ const LINKS = [
   { to: '/contact', label: 'Contact Us', page: 'contact' },
 ];
 
-function Navbar({ isAuthenticated, onNavigate }) {
-  const accountLink = isAuthenticated
-    ? { to: '/game-menu', label: 'GAME MENU', page: 'game-menu' }
-    : { to: '/login', label: 'Đăng Nhập', page: 'login' };
-
+function Navbar({ isAuthenticated, onNavigate, onLogout }) {
   return (
     <header className="navbar">
-      <NavLink className="nav-logo" to="/">DSA Project</NavLink>
+      <NavLink className="nav-logo" to="/">
+        DSA Project
+      </NavLink>
+
       <div className="nav-actions">
         <nav className="nav-links" aria-label="Điều hướng chính">
           {LINKS.map(({ to, label, page, end }) => (
@@ -27,8 +26,12 @@ function Navbar({ isAuthenticated, onNavigate }) {
                 isActive && 'nav-link--active',
               ].filter(Boolean).join(' ')}
               onClick={(event) => {
-                if (!event.defaultPrevented && event.button === 0
-                    && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                if (!event.defaultPrevented &&
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey) {
                   onNavigate(page);
                 }
               }}
@@ -37,18 +40,35 @@ function Navbar({ isAuthenticated, onNavigate }) {
             </NavLink>
           ))}
         </nav>
-        <NavLink
-          to={accountLink.to}
-          className={({ isActive }) => `nav-link nav-link--login${isActive ? ' nav-link--active' : ''}`}
-          onClick={(event) => {
-            if (!event.defaultPrevented && event.button === 0
-                && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-              onNavigate(accountLink.page);
+
+        {isAuthenticated ? (
+          <button
+            type="button"
+            className="nav-link nav-link--login"
+            onClick={onLogout}
+          >
+            Log out
+          </button>
+        ) : (
+          <NavLink
+            to="/login"
+            className={({ isActive }) =>
+              `nav-link nav-link--login${isActive ? ' nav-link--active' : ''}`
             }
-          }}
-        >
-          {accountLink.label}
-        </NavLink>
+            onClick={(event) => {
+              if (!event.defaultPrevented &&
+                  event.button === 0 &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey) {
+                onNavigate('login');
+              }
+            }}
+          >
+            Log in
+          </NavLink>
+        )}
       </div>
     </header>
   );
