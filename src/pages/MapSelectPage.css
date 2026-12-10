@@ -1,88 +1,266 @@
 
+/* =========================================
+   MAP SELECT - PAGE
+   ========================================= */
+
 .map-select-page {
-  min-height: 100dvh;
-  padding: 32px 18px;
+  position: relative;
+  width: 100%;
+  min-height: calc(100dvh - 90px);
   box-sizing: border-box;
+  padding: 12px 20px;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+
+  background:
+    linear-gradient(
+      rgba(4, 8, 20, 0.12),
+      rgba(4, 8, 20, 0.12)
+    ),
+    url('../assets/Menu Graphics/bgr.webp')
+      center / cover no-repeat;
 }
 
-.map-select-container {
-  width: min(100%, 1000px);
-  padding: clamp(20px, 3vw, 32px);
-  border: 1px solid #ffdf00;
-  border-radius: 22px;
-  background: rgba(5, 8, 25, 0.88);
-  backdrop-filter: blur(14px);
+/* =========================================
+   MAIN CONTENT
+   ========================================= */
+
+.map-select-content {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 0;
 }
 
-.map-select-container h1 {
+/* =========================================
+   TITLE - SAME STYLE AS GAME MENU
+   ========================================= */
+
+.map-select-heading {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+.map-select-eyebrow {
+  margin: 0 0 6px;
+  color: #f8e682;
+  letter-spacing: 0.24em;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.map-select-title {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+
   color: #ffdf00;
-  font-size: clamp(28px, 5vw, 46px);
-  text-shadow: 0 0 20px rgba(255, 223, 0, 0.5);
-  margin-bottom: 12px;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-shadow: 0 0 24px rgba(255, 223, 0, 0.56);
 }
 
-.map-select-description {
-  color: #c7c7d0;
-  margin-bottom: 22px;
-}
+/* =========================================
+   BACK BUTTON
+   ========================================= */
 
-.map-select-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-}
+.map-select-page .map-select-back {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 5;
 
-.map-select-card {
-  padding: 20px 16px;
-  border: 2px solid rgba(255, 223, 0, 0.3);
-  border-radius: 18px;
-  background: rgba(22, 27, 53, 0.9);
-  transition: transform 0.2s, border-color 0.2s;
-}
+  width: 100px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
 
-.map-select-card:hover {
-  transform: translateY(-5px);
-  border-color: #ffdf00;
-}
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  appearance: none;
 
-.map-select-card.selected {
-  border-color: #ffdf00;
-  box-shadow: 0 0 22px rgba(255, 223, 0, 0.18);
-}
-
-.map-select-icon {
-  color: #ffdf00;
-  font-size: 42px;
-  margin-bottom: 10px;
-}
-
-.map-select-card h2 {
-  color: #fff;
-  margin-bottom: 10px;
-}
-
-.map-select-card button,
-.map-select-back {
-  padding: 12px 24px;
-  border: 1px solid #ffdf00;
-  border-radius: 30px;
-  background: transparent;
-  color: #ffdf00;
   cursor: pointer;
-  font-weight: bold;
 }
 
-.map-select-card button:hover,
+.map-select-back img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* =========================================
+   MAP BUTTON GROUP
+   ========================================= */
+
+.map-select-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  width: min(100%, 190px);
+  gap: 0;
+  margin: 0 auto;
+}
+
+/* Reset CSS button global */
+.map-select-page .map-select-image-button {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  appearance: none;
+
+  line-height: 0;
+  cursor: pointer;
+  overflow: visible;
+
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+/* Reduce transparent spacing between assets */
+.map-select-image-button:not(:last-child) {
+  margin-bottom: -12px;
+}
+
+.map-select-image-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* =========================================
+   REMOVE YELLOW BUTTON BACKGROUND
+   ========================================= */
+
+.map-select-page .map-select-image-button:hover,
+.map-select-page .map-select-image-button:focus,
+.map-select-page .map-select-image-button:active,
+.map-select-page .map-select-image-button.is-active,
+.map-select-page .map-select-back:hover,
+.map-select-page .map-select-back:focus,
+.map-select-page .map-select-back:active {
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.map-select-image-button:hover,
 .map-select-back:hover {
-  background: #ffdf00;
-  color: #101010;
+  transform: scale(1.035);
+  filter: brightness(1.12);
 }
 
-.map-select-back {
-  margin-top: 22px;
+.map-select-image-button:active,
+.map-select-back:active {
+  transform: scale(0.97);
+}
+
+/* Keyboard accessibility */
+.map-select-image-button:focus-visible,
+.map-select-back:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* Selected mode glow */
+.map-select-image-button.is-active {
+  filter: drop-shadow(
+    0 0 8px rgba(115, 235, 255, 0.4)
+  );
+}
+
+/* =========================================
+   LAPTOP
+   ========================================= */
+
+@media (max-height: 800px) {
+  .map-select-page {
+    padding: 8px 12px;
+  }
+
+  .map-select-heading {
+    margin-bottom: 4px;
+  }
+
+  .map-select-title {
+    font-size: 2.2rem;
+  }
+
+  .map-select-menu {
+    width: min(100%, 170px);
+  }
+
+  .map-select-image-button:not(:last-child) {
+    margin-bottom: -10px;
+  }
+}
+
+/* =========================================
+   MOBILE
+   ========================================= */
+
+@media (max-width: 480px) {
+  .map-select-page {
+    padding: 12px 10px;
+  }
+
+  .map-select-title {
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+
+  .map-select-eyebrow {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+  }
+
+  .map-select-menu {
+    width: min(100%, 155px);
+  }
+
+  .map-select-back {
+    width: 85px;
+  }
 }

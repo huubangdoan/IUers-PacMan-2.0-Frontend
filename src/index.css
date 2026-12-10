@@ -851,3 +851,18 @@ html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
 }
+/* Fix màu chữ nút ĐĂNG NHẬP / ĐĂNG XUẤT */
+.nav-actions .nav-link--login {
+  color: #111827 !important;
+  background-color: #ffdf00;
+  font-weight: 700;
+  opacity: 1;
+  -webkit-text-fill-color: #111827;
+}
+
+.nav-actions .nav-link--login:hover,
+.nav-actions .nav-link--login:focus-visible {
+  color: #111827 !important;
+  background-color: #ffe94d;
+  -webkit-text-fill-color: #111827;
+}

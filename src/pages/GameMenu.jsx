@@ -4,22 +4,18 @@ import clyde from '../assets/Default Skin/ghosts/clyde.webp';
 import inky from '../assets/Default Skin/ghosts/inky.webp';
 import pinky from '../assets/Default Skin/ghosts/pinky.webp';
 import pacman from '../assets/Default Skin/right/1.webp';
+import startImg from '../assets/Menu Graphics/start.webp';
+import gachaImg from '../assets/Menu Graphics/gacha.webp';
+import skinImg from '../assets/Menu Graphics/skin.webp';
+import helpImg from '../assets/Menu Graphics/help.webp';
 import { DEFAULT_GAME_MODE } from '../game/data/modes';
 import './GameMenu.css';
 
 export default function GameMenu({
-  onLogout,
   setCurrentPage,
   selectedModeName,
 }) {
   const [panel, setPanel] = useState('menu');
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    onLogout();
-    setCurrentPage('home');
-  };
 
   return (
     <section className="game-menu-page" aria-labelledby="game-menu-title">
@@ -39,14 +35,45 @@ export default function GameMenu({
             <p className="game-menu-current-map">
               CURRENT MAP: {selectedModeName ?? DEFAULT_GAME_MODE.name}
             </p>
-            <div className="game-menu-actions">
-              <button className="game-menu-primary" onClick={() => setCurrentPage('game')}>
-                START GAME
-              </button>
-              <button onClick={() => setCurrentPage('map-select')}>MAP SELECT</button>
-              <button onClick={() => setCurrentPage('gacha')}>GACHA &amp; SKINS</button>
-              <button onClick={() => setPanel('instructions')}>HOW TO PLAY</button>
-            </div>
+            
+<div className="game-menu-actions">
+  <button
+    type="button"
+    className="game-menu-image-button"
+    onClick={() => setCurrentPage('map-select')}
+    aria-label="Start Game"
+  >
+    <img src={startImg} alt="" />
+  </button>
+
+  <button
+    type="button"
+    className="game-menu-image-button"
+    onClick={() => setCurrentPage('gacha')}
+    aria-label="Gacha"
+  >
+    <img src={gachaImg} alt="" />
+  </button>
+
+  <button
+    type="button"
+    className="game-menu-image-button"
+    onClick={() => setCurrentPage('skins')}
+    aria-label="My Skins"
+  >
+    <img src={skinImg} alt="" />
+  </button>
+
+  <button
+    type="button"
+    className="game-menu-image-button"
+    onClick={() => setPanel('instructions')}
+    aria-label="How to Play"
+  >
+    <img src={helpImg} alt="" />
+  </button>
+</div>
+
           </>
         )}
 
@@ -57,10 +84,6 @@ export default function GameMenu({
             <button onClick={() => setPanel('menu')}>BACK TO MENU</button>
           </div>
         )}
-
-        <button className="game-menu-signout" onClick={handleLogout}>
-          LOG OUT
-        </button>
       </div>
     </section>
   );
