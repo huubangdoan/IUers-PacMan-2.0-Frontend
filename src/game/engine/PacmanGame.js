@@ -4,8 +4,10 @@ import { validateMapDefinition } from '../contracts/MapDefinition';
 import { getMapDefinition } from '../data/maps';
 import { DEFAULT_GAME_MODE, getGameMode } from '../data/modes';
 import FeatureManager from '../features/FeatureManager';
-import { normalizeVisibleFruits } from '../fruitCatalog';
+import { normalizeFruitPickup, normalizeVisibleFruits } from '../fruitCatalog';
 import { getAuthoritativeFinishMessage, normalizeServerEffects } from '../fruitEffectsState';
+import { getActiveFruitTypes, getFarthestOpenCell } from '../fruitGameplay';
+import { getRandomEventDelay, isRandomEventActive } from '../randomEventState.js';
 import { loadFruitSprites } from '../fruitSprites';
 import GameRenderer from '../rendering/GameRenderer';
 import EntityFactory from './EntityFactory';
@@ -13,8 +15,6 @@ import GameSocket from './GameSocket';
 import GameStateMachine from './GameStateMachine';
 import KeyboardController from './KeyboardController';
 import { getNeighbor, isOpenTile } from './directions';
-const BACKEND_SUPPORTS_EVENTS = false; // đổi thành true khi backend hỗ trợ LIFE_LOST và TELEPORT
-const RESPAWN_CELL = { row: 1, col: 1 };
 
 
 export default class PacmanGame {
@@ -23,6 +23,7 @@ export default class PacmanGame {
     socketUrl,
     mapDefinition,
     gameMode = DEFAULT_GAME_MODE,
+    playerSkinId,
     onConnection,
     onConnected,
     onScore,
@@ -31,6 +32,7 @@ export default class PacmanGame {
     onSaved,
     onSaveFailed,
     onFruitEffects,
+    onFruitCollected,
     onGameResult,
     onLives,
     onGameOver,
@@ -48,12 +50,15 @@ export default class PacmanGame {
       throw new Error(`Map "${requestedMap.id}" must match the registered server map.`);
     }
     this.mapDefinition = registeredMap;
+    this.playerSkinId = playerSkinId;
     this.map = this.mapDefinition.grid;
     this.features = new FeatureManager(this.mapDefinition, this.gameMode);
     this.renderer = new GameRenderer(canvas, this.map, tileSize);
     this.entityFactory = new EntityFactory({ randomGhostMoveChance: this.gameMode.rules.randomGhostMoveChance });
     this.player = this.entityFactory.createPlayer(this.mapDefinition.spawns.player);
+    this.basePlayerSpeed = this.player.speed;
     this.ghosts = this.entityFactory.createGhosts(this.mapDefinition.spawns.ghosts);
+    this.baseGhostSpeeds = this.ghosts.map((ghost) => ghost.speed);
     this.socket = new GameSocket(socketUrl);
     this.stateMachine = new GameStateMachine();
     this.onConnection = onConnection;
@@ -64,8 +69,14 @@ export default class PacmanGame {
     this.onSaved = onSaved;
     this.onSaveFailed = onSaveFailed;
     this.onFruitEffects = onFruitEffects;
+    this.onFruitCollected = onFruitCollected;
     this.onGameResult = onGameResult;
     this.fruits = [];
+    this.fruitEffects = [];
+    this.randomEvent = null;
+    this.randomEventTimer = null;
+    this.activeFruitTypes = new Set();
+    this.serverOffsetMs = 0;
     this.collected = new Set();
     this.score = 0;
     this.sequence = 0;
@@ -83,13 +94,13 @@ export default class PacmanGame {
     this.wallPassEndTime = 0;
     this.lives = 3;
     this.invulnerableUntil = 0;
+    this.pendingServerEvent = null;
     this.onLives = onLives; // thêm onLives vào tham số constructor để HUD hiển thị
     this.onGameOver = onGameOver;
     this.lives = 3;
     this.invulnerableUntil = 0;
-    this.totalDots = this.map.flat().filter((t) => t === 0 || t >= 7).length; // gồm cả ô 8
+    this.totalDots = this.map.flat().filter((tile) => tile === 0).length;
     this.respawnSequence = 0;
-this.ignoreServerCorrections = false;
   }
 
   async start() {
@@ -99,11 +110,17 @@ this.ignoreServerCorrections = false;
       this.socket.on('error', (error) => {
         this.stateMachine.handleMessage(this, { type: 'ERROR', message: error.message });
       }),
-      this.socket.on('close', () => this.stateMachine.handleClose(this)),
+      this.socket.on('close', () => {
+        this.clearRandomEventTimer();
+        this.stateMachine.handleClose(this);
+      }),
     ];
 
     try {
-      const [sprites, fruitSprites] = await Promise.all([loadSprites(), loadFruitSprites()]);
+      const [sprites, fruitSprites] = await Promise.all([
+        loadSprites(this.playerSkinId),
+        loadFruitSprites(),
+      ]);
       this.sprites = { ...sprites, ...fruitSprites };
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
@@ -111,6 +128,7 @@ this.ignoreServerCorrections = false;
         fog: this.mapDefinition.fog ?? null,
       });
       this.features.initialize(this);
+      this.basePlayerSpeed = this.player.speed;
       this.connect();
       this.frame = this.frame.bind(this);
       this.animationFrame = window.requestAnimationFrame(this.frame);
@@ -135,7 +153,7 @@ this.ignoreServerCorrections = false;
   }
 
   startNextPlayerMove(continueCurrent = false) {
-    if (this.stateMachine.state.name !== 'playing' || this.player.movement) return false;
+    if (this.pendingServerEvent || this.stateMachine.state.name !== 'playing' || this.player.movement) return false;
 
     const buffered = this.player.takePendingDirection();
     if (buffered && this.tryStartPlayerMove(buffered)) return true;
@@ -181,6 +199,7 @@ this.ignoreServerCorrections = false;
       ? Math.min((timestamp - this.lastFrameTime) / 1000, 0.05)
       : 0;
     this.lastFrameTime = timestamp;
+    this.refreshFruitEffects();
     this.stateMachine.update(this, deltaSeconds);
     this.features.update(this, deltaSeconds);
 
@@ -192,7 +211,14 @@ this.ignoreServerCorrections = false;
       ghosts: this.ghosts,
       timestamp,
       fruits: this.fruits,
+      activeFruitTypes: this.activeFruitTypes,
       wallPassTimeLeft,
+      randomEventFlash: isRandomEventActive(
+        this.randomEvent,
+        'FLASH',
+        Date.now(),
+        this.serverOffsetMs
+      ),
     });
     this.animationFrame = window.requestAnimationFrame(this.frame);
   }
@@ -217,46 +243,38 @@ return;
   handleSpecialTiles(cell) {
     const tileType = this.map[cell.row]?.[cell.col];
     if (tileType === 7) {
-      // Teleport: Dịch chuyển tới 1 ô đường ngẫu nhiên
-      const emptyCells = [];
-      for (let r = 0; r < this.map.length; r += 1) {
-        for (let c = 0; c < this.map[r].length; c += 1) {
-          if (this.map[r][c] === 0) emptyCells.push({ row: r, col: c });
-        }
-      }
-      if (emptyCells.length > 0) {
-        const randomTarget = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-        this.player.correctPosition(randomTarget.row, randomTarget.col);
-        if (BACKEND_SUPPORTS_EVENTS) {
-         this.sequence += 1;
-        this.socket.sendEvent({
-          type: 'TELEPORT',
-          sequence: this.sequence,
-          from: { row: cell.row, col: cell.col },
-          row: target.row,
-          col: target.col,
-          timestamp: Date.now(),
-        });}
-        this.onMessage?.('Dịch chuyển ngẫu nhiên!');
-      }
+      this.sendServerEvent('TELEPORT');
     } else if (tileType === 8) {
-      // Trap Tile: Sập bẫy
       if (Date.now() >= this.invulnerableUntil) this.loseLife('trap', 'Bạn đã sập bẫy!');
     } else if (tileType === 9) {
-      // Wall Pass Tile: Xuyên tường trong 850ms
-      this.player.canPassWall = true;
-      this.wallPassEndTime = Date.now() + 850;
-      this.onMessage?.('Kích hoạt đi xuyên tường!');
-      if (this.wallPassTimeout) clearTimeout(this.wallPassTimeout);
-      this.wallPassTimeout = setTimeout(() => {
-        this.player.canPassWall = false;
-        this.wallPassEndTime = 0;
-      }, 850);
+      this.sendServerEvent('WALLHACK_ACTIVATED');
     }
   }
 
+  sendServerEvent(type, payload = {}) {
+    if (this.pendingServerEvent) return;
+    this.pendingServerEvent = type;
+    this.sequence += 1;
+    this.socket.sendEvent({ type, sequence: this.sequence, ...payload });
+  }
+
+  activateWallPass(durationMs) {
+    this.player.canPassWall = durationMs > 0;
+    this.wallPassEndTime = Date.now() + durationMs;
+    if (this.wallPassTimeout) clearTimeout(this.wallPassTimeout);
+    this.wallPassTimeout = setTimeout(() => {
+      this.player.canPassWall = false;
+      this.wallPassEndTime = 0;
+    }, durationMs);
+  }
+
   updateGhosts(deltaSeconds) {
-    this.ghosts.forEach((ghost) => ghost.update(deltaSeconds, this.map, this.player.getCell()));
+    const frozen = this.activeFruitTypes.has('watermelon');
+    if (frozen) return;
+    this.ghosts.forEach((ghost) => ghost.update(deltaSeconds, this.map, this.player.getCell(), {
+      disguised: this.activeFruitTypes.has('kiwi'),
+      repel: this.activeFruitTypes.has('dragonfruit'),
+    }));
   }
 
   handleSocketMessage(message) {
@@ -264,12 +282,119 @@ return;
   }
 
   acceptFruitSnapshot(message) {
-    // JSON keys below are a proposed contract: coordinate with Backend.
+    const serverTime = Date.parse(message.serverTime ?? '');
+    if (Number.isFinite(serverTime)) this.serverOffsetMs = serverTime - Date.now();
+    if (Object.hasOwn(message, 'randomEvent')) this.randomEvent = message.randomEvent;
     if (Array.isArray(message.fruits)) {
       this.fruits = normalizeVisibleFruits(message.fruits, this.map);
     }
     const effects = normalizeServerEffects(message);
-    if (effects !== null) this.onFruitEffects?.(effects);
+    if (effects !== null) {
+      this.fruitEffects = effects;
+      this.onFruitEffects?.(effects, this.serverOffsetMs);
+    }
+    this.refreshFruitEffects();
+    this.scheduleRandomEventTick(message);
+  }
+
+  refreshFruitEffects() {
+    this.activeFruitTypes = getActiveFruitTypes(
+      this.fruitEffects,
+      Date.now(),
+      this.serverOffsetMs
+    );
+    const randomSpeedActive = isRandomEventActive(
+      this.randomEvent,
+      'SPEED_DOUBLE',
+      Date.now(),
+      this.serverOffsetMs
+    );
+    this.player.speed = this.basePlayerSpeed
+      * (this.activeFruitTypes.has('chilli') ? 1.5 : 1)
+      * (randomSpeedActive ? 2 : 1);
+    this.ghosts.forEach((ghost, index) => {
+      ghost.speed = this.baseGhostSpeeds[index] * (randomSpeedActive ? 2 : 1);
+    });
+  }
+
+  applyConfirmedFruitPickup(pickup, visibleFruit) {
+    const confirmedPickup = normalizeFruitPickup(pickup);
+    if (!confirmedPickup) return;
+    if (visibleFruit) this.renderer.showFruitPickup(visibleFruit);
+    this.onFruitCollected?.(confirmedPickup);
+    if (confirmedPickup.fruitType === 'durian') {
+      const playerPosition = this.player.getRenderPosition();
+      const ghost = this.ghosts.reduce((nearest, current) => {
+        const position = current.getRenderPosition();
+        const distance = Math.hypot(position.row - playerPosition.row, position.col - playerPosition.col);
+        return !nearest || distance < nearest.distance ? { ghost: current, distance } : nearest;
+      }, null)?.ghost;
+      if (ghost) this.teleportGhostAway(ghost);
+      this.onMessage?.('Durian đã đẩy Ghost ra xa!');
+      return;
+    }
+    const labels = {
+      apple: 'Apple: +200 điểm, ăn được Ghost trong 5 giây.',
+      chilli: 'Chilli: tăng tốc trong 5 giây.',
+      watermelon: 'Watermelon: đóng băng Ghost trong 5 giây.',
+      kiwi: 'Kiwi: ngụy trang trong 5 giây.',
+      dragonfruit: 'Dragon Fruit: đẩy lùi Ghost gần bạn trong 5 giây.',
+    };
+    this.onMessage?.(labels[confirmedPickup.fruitType] ?? `Đã nhặt ${confirmedPickup.fruitType}.`);
+  }
+
+  scheduleRandomEventTick(message) {
+    const delay = getRandomEventDelay(message, Date.now(), this.serverOffsetMs);
+    if (delay === null) {
+      this.clearRandomEventTimer();
+      return;
+    }
+    if (this.randomEventTimer !== null) clearTimeout(this.randomEventTimer);
+    this.randomEventTimer = setTimeout(() => {
+      this.randomEventTimer = null;
+      this.requestRandomEventTick();
+    }, delay);
+  }
+
+  requestRandomEventTick() {
+    if (this.disposed) return;
+    if (this.stateMachine.state.name !== 'playing') return;
+    if (this.pendingServerEvent) {
+      this.randomEventTimer = setTimeout(() => {
+        this.randomEventTimer = null;
+        this.requestRandomEventTick();
+      }, 100);
+      return;
+    }
+    this.sendServerEvent('RANDOM_EVENT_TICK');
+  }
+
+  announceRandomEvent(previousEventId) {
+    if (!this.randomEvent || this.randomEvent.id === previousEventId) return;
+    const messages = {
+      BONUS_POINTS: 'Sự kiện: +1600 điểm!',
+      SPEED_DOUBLE: 'Sự kiện: Pac-Man và Ghost tăng tốc gấp đôi trong 10 giây!',
+      DOTS_TO_FRUIT: `Sự kiện: các chấm biến thành ${this.randomEvent.fruitType} trong 10 giây!`,
+      FLASH: 'Sự kiện bất ngờ!',
+    };
+    this.onMessage?.(messages[this.randomEvent.type] ?? 'Sự kiện ngẫu nhiên!');
+  }
+
+  clearRandomEventTimer() {
+    if (this.randomEventTimer !== null) clearTimeout(this.randomEventTimer);
+    this.randomEventTimer = null;
+  }
+
+  teleportGhostAway(ghost) {
+    const destination = getFarthestOpenCell(
+      this.map,
+      this.player.getCell(),
+      this.ghosts.map((current) => current.getCell())
+    );
+    if (!destination) return;
+    ghost.row = destination.row;
+    ghost.col = destination.col;
+    ghost.movement = null;
   }
 
   acceptReady(message) {
@@ -280,6 +405,10 @@ return;
     this.syncCollected(message.collected);
     this.sequence = message.sequence || 0;
     this.lastAcknowledgedSequence = this.sequence;
+    if (Number.isInteger(message.lives)) {
+      this.lives = message.lives;
+      this.onLives?.(this.lives);
+    }
     this.score = message.score || 0;
     this.onScore?.(this.score);
     this.onBestScore?.(message.bestScore ?? null);
@@ -288,19 +417,72 @@ return;
   }
 
   acceptState(message) {
+    const previousEventId = this.randomEvent?.id;
+    const pickedFruitId = message.pickedFruit?.fruitId;
+    const visibleFruit = this.fruits.find((fruit) => fruit.id === String(pickedFruitId));
     this.acceptFruitSnapshot(message);
-    if (Number.isInteger(message.sequence) && message.sequence > this.lastAcknowledgedSequence) {
-  this.lastAcknowledgedSequence = message.sequence;
-  if (!message.accepted
-      && message.sequence > this.respawnSequence
-      && !this.ignoreServerCorrections) {
-    this.player.correctPosition(message.row, message.col);
-    this.syncCollected(message.collected);
-  }
-}
+    if (!Number.isInteger(message.sequence)) return;
+
+    if (message.event === this.pendingServerEvent) {
+      this.pendingServerEvent = null;
+      this.sequence = message.sequence;
+      this.lastAcknowledgedSequence = Math.max(this.lastAcknowledgedSequence, message.sequence);
+      this.score = message.score;
+      this.onScore?.(this.score);
+      if (Number.isInteger(message.lives)) {
+        this.lives = message.lives;
+        this.onLives?.(this.lives);
+      }
+      this.player.correctPosition(message.row, message.col);
+      this.syncCollected(message.collected);
+
+      if (message.accepted && message.event === 'LIFE_LOST') {
+        this.invulnerableUntil = Date.now() + (message.invulnerabilityRemainingMs ?? 0);
+        this.ghosts.forEach((ghost, index) => {
+          const spawn = this.mapDefinition.spawns.ghosts[index];
+          if (!spawn) return;
+          ghost.row = spawn.row;
+          ghost.col = spawn.col;
+          ghost.movement = null;
+        });
+        if (this.lives <= 0) {
+          this.onGameOver?.('lose');
+          this.finish();
+          return;
+        }
+        this.onMessage?.(`Bạn đã mất mạng. Còn ${this.lives} mạng.`);
+      } else if (message.accepted && message.event === 'TELEPORT') {
+        this.onMessage?.('Dịch chuyển ngẫu nhiên!');
+      } else if (message.accepted && message.event === 'WALLHACK_ACTIVATED') {
+        this.activateWallPass(message.wallHackRemainingMs ?? 0);
+        this.onMessage?.('Kích hoạt đi xuyên tường!');
+      }
+
+      this.announceRandomEvent(previousEventId);
+      this.startNextPlayerMove(true);
+      return;
+    }
+
+    if (message.sequence <= this.lastAcknowledgedSequence) return;
+    this.lastAcknowledgedSequence = message.sequence;
+    this.score = message.score;
+    this.onScore?.(this.score);
+    if (Number.isInteger(message.lives)) {
+      this.lives = message.lives;
+      this.onLives?.(this.lives);
+    }
+    if (!message.accepted) {
+      this.player.correctPosition(message.row, message.col);
+      this.syncCollected(message.collected);
+      this.announceRandomEvent(previousEventId);
+      return;
+    }
+    this.applyConfirmedFruitPickup(message.pickedFruit, visibleFruit);
+    this.announceRandomEvent(previousEventId);
   }
 
   acceptFinished(message) {
+    this.clearRandomEventTimer();
     this.score = message.score || 0;
     this.onScore?.(this.score);
     this.onBestScore?.(message.bestScore ?? null);
@@ -314,6 +496,7 @@ return;
   }
 
   showServerError(message) {
+    this.clearRandomEventTimer();
     this.onConnected?.(false);
     this.setConnection(message.message || 'Máy chủ từ chối thao tác.');
   }
@@ -337,6 +520,7 @@ return;
   }
 
   requestFinish() {
+    this.clearRandomEventTimer();
     this.onGameResult?.({ kind: 'pending', text: 'Đang chờ máy chủ xử lý kết quả…' });
     this.onMessage?.('Đang chờ máy chủ xử lý kết quả…');
     this.socket.finish();
@@ -349,6 +533,7 @@ return;
   stop() {
     this.disposed = true;
     this.keyboard.stop();
+    this.clearRandomEventTimer();
     if (this.wallPassTimeout) clearTimeout(this.wallPassTimeout);
     if (this.animationFrame !== null) window.cancelAnimationFrame(this.animationFrame);
     this.unsubscribers.forEach((unsubscribe) => unsubscribe());
@@ -357,53 +542,38 @@ return;
 
    // MỚI: trừ mạng (dùng cho cả bẫy và ghost)
   loseLife(cause, message) {
-  this.lives -= 1;
-  this.onLives?.(this.lives);
-  this.onMessage?.(`${message} Còn ${Math.max(this.lives, 0)} mạng`);
- if (this.lives <= 0) {
-  this.onGameOver?.('lose');
-  this.finish();
-  return;
-}
-
-  this.player.correctPosition(RESPAWN_CELL.row, RESPAWN_CELL.col);
-
-  // Đưa ma về chỗ xuất phát để không đứng chờ sẵn
-  this.ghosts.forEach((ghost, i) => {
-    const spawn = this.mapDefinition.spawns.ghosts[i];
-    if (!spawn) return;
-    ghost.row = spawn.row;
-    ghost.col = spawn.col;
-    ghost.movement = null;
-  });
-
-  this.invulnerableUntil = Date.now() + 2500;
-  this.sequence += 1;
-  this.respawnSequence = this.sequence; // các phản hồi cũ hơn mốc này sẽ bị bỏ qua
-  this.ignoreServerCorrections = !BACKEND_SUPPORTS_EVENTS;
-
-  if (BACKEND_SUPPORTS_EVENTS) {
-    this.socket.sendEvent({
-      type: 'LIFE_LOST',
-      cause,
-      sequence: this.sequence,
-      row: RESPAWN_CELL.row,
-      col: RESPAWN_CELL.col,
-      lives: this.lives,
-      timestamp: Date.now(),
-    });
-  }
+  if (this.pendingServerEvent) return;
+  this.onMessage?.(message);
+  this.sendServerEvent('LIFE_LOST', { cause });
 }
 
   // MỚI: va chạm ghost
   checkGhostCollision() {
-    if (Date.now() < this.invulnerableUntil) return;
+    if (this.pendingServerEvent || Date.now() < this.invulnerableUntil
+      || this.activeFruitTypes.has('kiwi')
+      || (this.activeFruitTypes.has('watermelon') && !this.activeFruitTypes.has('apple'))) return;
     const p = this.player.getRenderPosition();
-    const hit = this.ghosts.some((ghost) => {
+    const hitGhost = this.ghosts.find((ghost) => {
       const g = ghost.getRenderPosition();
       return Math.hypot(p.row - g.row, p.col - g.col) < 0.6;
     });
-    if (hit) this.loseLife('ghost', 'Bạn bị ma bắt!');
+    if (!hitGhost) return;
+    if (this.activeFruitTypes.has('apple')) {
+      const spawn = this.mapDefinition.spawns.ghosts.find((item) => item.type === hitGhost.type);
+      if (spawn) {
+        hitGhost.row = spawn.row;
+        hitGhost.col = spawn.col;
+        hitGhost.movement = null;
+      }
+      this.onMessage?.('Bạn đã ăn được Ghost nhờ Apple!');
+      return;
+    }
+    if (this.activeFruitTypes.has('dragonfruit')) {
+      this.teleportGhostAway(hitGhost);
+      this.onMessage?.('Dragon Fruit đã đẩy Ghost ra xa!');
+      return;
+    }
+    this.loseLife('ghost', 'Bạn bị ma bắt!');
   }
 
 }

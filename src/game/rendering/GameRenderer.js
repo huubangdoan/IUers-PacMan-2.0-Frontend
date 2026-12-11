@@ -1,4 +1,4 @@
-import { normalizeVisibleFruits } from '../fruitCatalog';
+import { normalizeVisibleFruits } from '../fruitCatalog.js';
 
 export default class GameRenderer {
   constructor(canvas, map, tileSize) {
@@ -8,6 +8,9 @@ export default class GameRenderer {
     this.tileSize = tileSize;
     canvas.width = map[0].length * tileSize;
     canvas.height = map.length * tileSize;
+    this.specialTiles = map.flatMap((row, rowIndex) => row.flatMap((tile, col) => (
+      tile >= 7 ? [{ row: rowIndex, col, tile }] : []
+    )));
     this.backgroundCanvas = document.createElement('canvas');
     this.backgroundCanvas.width = canvas.width;
     this.backgroundCanvas.height = canvas.height;
@@ -17,6 +20,7 @@ export default class GameRenderer {
     this.dotsCanvas.height = canvas.height;
     this.dotsContext = this.dotsCanvas.getContext('2d');
     this.initialized = false;
+    this.pickupEffects = [];
   }
 
   initialize(sprites, collected = new Set(), { dotsEnabled = true, fog = null } = {}) {
@@ -70,20 +74,20 @@ export default class GameRenderer {
     this.dotsContext.clearRect(col * this.tileSize, row * this.tileSize, this.tileSize, this.tileSize);
   }
 
+  showFruitPickup(fruit, timestamp = globalThis.performance.now()) {
+    if (!Number.isInteger(fruit?.row) || !Number.isInteger(fruit?.col)) return;
+    this.pickupEffects.push({ row: fruit.row, col: fruit.col, startedAt: timestamp });
+  }
+
   drawSpecialTiles(timestamp, sprites = {}) {
-    const { context, map, tileSize } = this;
+    const { context, tileSize } = this;
     const pulse = (Math.sin(timestamp / 200) + 1) / 2;
 
-    for (let row = 0; row < map.length; row += 1) {
-      for (let col = 0; col < map[row].length; col += 1) {
-        const tile = map[row][col];
-        if (tile < 7) continue;
+    for (const { row, col, tile } of this.specialTiles) {
+      const x = col * tileSize;
+      const y = row * tileSize;
 
-        
-        const x = col * tileSize;
-        const y = row * tileSize;
-
-         // Ưu tiên dùng ảnh trong assets/Chao Tiles
+      // Ưu tiên dùng ảnh trong assets/Chao Tiles
       const img = tile === 7 ? sprites['Chao Tiles/teleport.webp']
         : tile === 8 ? sprites['Chao Tiles/dead.webp']
         : sprites['Chao Tiles/wallHack.webp'];
@@ -119,12 +123,20 @@ export default class GameRenderer {
           context.strokeStyle = '#cffafe';
           context.stroke();
         }
-        context.restore();
-      }
+      context.restore();
     }
   }
 
-  draw({ sprites, pacman, ghosts, timestamp, fruits = [], wallPassTimeLeft = 0 }) {
+  draw({
+    sprites,
+    pacman,
+    ghosts,
+    timestamp,
+    fruits = [],
+    activeFruitTypes = new Set(),
+    wallPassTimeLeft = 0,
+    randomEventFlash = false,
+  }) {
     const { context, canvas, tileSize } = this;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(this.backgroundCanvas, 0, 0);
@@ -148,6 +160,7 @@ export default class GameRenderer {
       context.drawImage(sprite, fruit.col * tileSize + inset,
         fruit.row * tileSize + inset, tileSize - inset * 2, tileSize - inset * 2);
     });
+    this.drawPickupEffects(timestamp);
 
     ghosts.forEach((ghost) => {
       const sprite = sprites[`ghosts/${ghost.type}.webp`];
@@ -159,7 +172,9 @@ export default class GameRenderer {
 
     const position = pacman.getRenderPosition();
     const frame = 1 + (Math.floor(timestamp / 120) % 3);
-    const sprite = sprites[`${pacman.direction}/${frame}.webp`];
+    const sprite = activeFruitTypes.has('kiwi')
+      ? sprites['ghosts/blinky.webp']
+      : sprites[`${pacman.direction}/${frame}.webp`];
     if (sprite) {
       context.drawImage(sprite, position.col * tileSize, position.row * tileSize, tileSize, tileSize);
     }
@@ -177,7 +192,32 @@ export default class GameRenderer {
       context.fillText(`${(wallPassTimeLeft / 1000).toFixed(1)}s`, textX, textY);
       context.restore();
     }
+    if (randomEventFlash) {
+      context.save();
+      context.globalAlpha = 0.12 + (Math.sin(timestamp / 35) + 1) * 0.04;
+      context.fillStyle = '#FFFFFF';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.restore();
+    }
     if (this.fog) this.drawFog(position);
+  }
+
+  drawPickupEffects(timestamp) {
+    const lifetime = 600;
+    this.pickupEffects = this.pickupEffects.filter((effect) => timestamp - effect.startedAt < lifetime);
+    this.pickupEffects.forEach((effect) => {
+      const progress = Math.max(0, (timestamp - effect.startedAt) / lifetime);
+      const centerX = (effect.col + 0.5) * this.tileSize;
+      const centerY = (effect.row + 0.5) * this.tileSize;
+      this.context.save();
+      this.context.globalAlpha = 1 - progress;
+      this.context.strokeStyle = '#FFD43B';
+      this.context.lineWidth = 2;
+      this.context.beginPath();
+      this.context.arc(centerX, centerY, this.tileSize * (0.18 + progress * 0.55), 0, Math.PI * 2);
+      this.context.stroke();
+      this.context.restore();
+    });
   }
 
   drawFog(position) {

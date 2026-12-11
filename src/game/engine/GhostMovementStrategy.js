@@ -1,10 +1,10 @@
-import Queue from '../../utils/Queue';
+import Queue from '../../utils/Queue.js';
 import {
   CARDINAL_DIRECTIONS,
   getNeighbor,
   isOpenTile,
   OPPOSITE_DIRECTION,
-} from './directions';
+} from './directions.js';
 
 class GhostStrategy {
   getOpenMoves(ghost, map) {
@@ -40,6 +40,20 @@ export class GreedyChaseStrategy extends GhostStrategy {
     return this.pick(moves.filter((move) => distance(move) === closestDistance));
   }
 }
+
+export class FleeMovementStrategy extends GhostStrategy {
+  choose(ghost, player, map) {
+    const moves = this.getOpenMoves(ghost, map);
+    if (!moves.length) return null;
+
+    const distance = ({ target }) => (
+      Math.abs(target.row - player.row) + Math.abs(target.col - player.col)
+    );
+    const farthestDistance = Math.max(...moves.map(distance));
+    return this.pick(moves.filter((move) => distance(move) === farthestDistance));
+  }
+}
+
 export class BfsChaseStrategy extends GhostStrategy {
   choose(ghost, player, map) {
     const keyOf = (cell) => `${cell.row}:${cell.col}`;

@@ -1,4 +1,4 @@
-// Visual-only fruit metadata. Server owns spawn, pickup, score and effects.
+// Shared display metadata and score reference; the server owns gameplay state.
 export const FRUIT_CATALOG = Object.freeze({
   apple: { label: 'Apple', spriteKey: 'fruit/apple.webp', pointsInSpec: 200 },
   chilli: { label: 'Chilli', spriteKey: 'fruit/chilli.webp', pointsInSpec: 50 },
@@ -12,6 +12,12 @@ export function normalizeFruitType(raw) {
   const type = String(raw ?? '').trim().toLowerCase().replace(/[\s_-]/g, '');
   const canonical = type === 'chili' ? 'chilli' : type;
   return Object.hasOwn(FRUIT_CATALOG, canonical) ? canonical : null;
+}
+
+export function normalizeFruitPickup(pickup) {
+  if (!pickup || typeof pickup !== 'object') return null;
+  const fruitType = normalizeFruitType(pickup.fruitType ?? pickup.type);
+  return fruitType ? { ...pickup, fruitType } : null;
 }
 
 // Reject invalid, duplicate or consumed fruits in a server snapshot.

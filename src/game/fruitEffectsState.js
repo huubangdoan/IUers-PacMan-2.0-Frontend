@@ -1,4 +1,4 @@
-import { normalizeFruitType } from './fruitCatalog';
+import { normalizeFruitType } from './fruitCatalog.js';
 
 // Only consumes authoritative server timestamps. Missing expiry stays unspecified;
 // the UI must NOT start its own duration when reconnecting.

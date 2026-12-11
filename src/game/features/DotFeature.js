@@ -15,6 +15,8 @@ export default class DotFeature {
   update() {}
 
   onPlayerEnterCell(game, cell) {
+    if (game.map[cell.row]?.[cell.col] !== 0) return;
+
     const key = `${cell.row}:${cell.col}`;
     if (game.collected.has(key)) return;
 
