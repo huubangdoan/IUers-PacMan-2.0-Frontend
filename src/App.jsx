@@ -24,6 +24,7 @@ const PAGE_BY_PATH = {
   '/gacha': 'gacha',
   '/map-select': 'map-select',
   '/game': 'game',
+  '/skins': 'skins',
 };
 
 const PATH_BY_PAGE = Object.fromEntries(
@@ -74,6 +75,14 @@ function App() {
     historyRef.current.push(currentPage);
     navigate(PATH_BY_PAGE[page] ?? '/', options);
   };
+  
+  const handleLogout = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  setAuthStatus('unauthenticated');
+  historyRef.current = new Stack();
+  navigate('/', { replace: true });
+};
 
   const goBack = () => {
     while (!historyRef.current.isEmpty()) {
@@ -99,7 +108,12 @@ function App() {
   return (
     <div className={`app-container${currentPage === 'game' ? ' app-container--game' : ''}`}>
       {currentPage !== 'game' && (
-        <Navbar isAuthenticated={authStatus === 'authenticated'} onNavigate={recordNavigation} />
+
+<Navbar
+  isAuthenticated={authStatus === 'authenticated'}
+  onNavigate={recordNavigation}
+  onLogout={handleLogout}
+/>
       )}
 
       <main id="main-content" className="content-container">
@@ -128,11 +142,12 @@ function App() {
           <Route
             path="/game-menu"
             element={renderAuthenticatedPage((
-              <GameMenu
-                onLogout={() => setAuthStatus('unauthenticated')}
-                setCurrentPage={setCurrentPage}
-                selectedModeName={GAME_MODES[selectedModeId].name}
-              />
+              
+<GameMenu
+  setCurrentPage={setCurrentPage}
+  selectedModeName={GAME_MODES[selectedModeId].name}
+/>
+
             ))}
           />
           <Route path="/gacha" element={<GachaPage setCurrentPage={setCurrentPage} />} />
@@ -146,6 +161,15 @@ function App() {
               />
             )}
           />
+          <Route
+  path="/skins"
+  element={
+    <GachaPage
+      setCurrentPage={setCurrentPage}
+      initialView="skins"
+    />
+  }
+/>
           <Route
             path="/game"
             element={renderAuthenticatedPage(

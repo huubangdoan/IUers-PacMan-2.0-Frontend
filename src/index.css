@@ -851,3 +851,22 @@ html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
 }
+
+/* =========================================
+   NAVBAR - LOG OUT BUTTON
+   ========================================= */
+
+.nav-actions .nav-link--login {
+  color: #111827 !important;
+  background-color: #ffdf00 !important;
+  font-weight: 700;
+  opacity: 1;
+  -webkit-text-fill-color: #111827;
+}
+
+.nav-actions .nav-link--login:hover,
+.nav-actions .nav-link--login:focus-visible {
+  color: #111827 !important;
+  background-color: #ffe94d !important;
+  -webkit-text-fill-color: #111827;
+}
