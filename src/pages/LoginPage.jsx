@@ -1,5 +1,9 @@
+/* From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/swift-liger-76
+   MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati) */
 import { useState } from 'react';
+import UiverseButton from '../components/UiverseButton';
 import { loginApi } from '../services/api';
+import './AuthForm.css';
 
 function LoginPage({ onAuthenticated, setCurrentPage }) {
   const [username, setUsername] = useState('');
@@ -36,21 +40,19 @@ function LoginPage({ onAuthenticated, setCurrentPage }) {
 
   return (
     <div className="login-page-container">
-      <div className="login-card">
-        <div className="login-logo-wrapper">
-          <div className="login-logo-circle">
-            <span>P</span>
-          </div>
-        </div>
+      <div className="login-card login-uiverse-card">
+        <h1 className="login-uiverse-heading">Đăng nhập</h1>
 
         {error && <p className="form-feedback form-feedback--error" role="alert">{error}</p>}
 
-        <form onSubmit={handleLogin} className="login-form">
+        <form onSubmit={handleLogin} className="login-form login-uiverse-form">
           <div className="input-group">
             <label htmlFor="login-username">Tên đăng nhập</label>
             <input
               type="text"
               id="login-username"
+              className="login-uiverse-input"
+              placeholder="Tên đăng nhập"
               autoComplete="username"
               value={username}
               onChange={(e) => {
@@ -66,6 +68,8 @@ function LoginPage({ onAuthenticated, setCurrentPage }) {
             <input
               type="password"
               id="login-password"
+              className="login-uiverse-input"
+              placeholder="Mật khẩu"
               autoComplete="current-password"
               value={password}
               onChange={(e) => {
@@ -76,34 +80,34 @@ function LoginPage({ onAuthenticated, setCurrentPage }) {
             />
           </div>
 
-          <button
+          <UiverseButton
             type="submit"
             id="btn-login-submit"
-            className="btn-facebook-style"
+            className="login-uiverse-submit"
             disabled={loading}
           >
             {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
-          </button>
+          </UiverseButton>
         </form>
 
         <div className="login-divider"></div>
 
-        <button
+        <UiverseButton
           type="button"
           id="btn-register-open"
-          className="btn-register-style"
+          className="login-uiverse-secondary"
           onClick={() => setCurrentPage('register')}
         >
           Tạo tài khoản mới
-        </button>
+        </UiverseButton>
 
         <div className="login-footer">
           <button
             type="button"
-            className="btn-back-home"
+            className="login-uiverse-back"
             onClick={() => setCurrentPage('home')}
           >
-            ← Quay lại Trang chủ
+            <span aria-hidden="true">←</span> Về trang chủ
           </button>
         </div>
       </div>

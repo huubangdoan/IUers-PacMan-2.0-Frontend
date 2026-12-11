@@ -6,7 +6,8 @@ import {
   rollGacha,
   selectOwnedSkin,
 } from '../services/gachaApi';
-
+import { cyclePreviewIndex } from './gachaPreviewData';
+import UiverseButton from '../components/UiverseButton';
 import backImg from '../assets/Menu Graphics/back.webp';
 import mySkinsImg from '../assets/Menu Graphics/myskins.webp';
 import roll1Img from '../assets/Menu Graphics/roll1.webp';
@@ -16,20 +17,30 @@ import rolls100Img from '../assets/Menu Graphics/rolls100.webp';
 import './GachaPage.css';
 
 // Dùng ảnh skin đã có trong dự án.
-const spriteFiles = import.meta.glob('../assets/Gacha Skin/**/right/1.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const spriteFiles = {
+  ...import.meta.glob('../assets/Gacha Skin/**/right/1.webp', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+  ...import.meta.glob('../assets/Gacha Skin/**/Right/1.webp', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+};
 
-const spriteEntries = Object.entries(spriteFiles).map(([path, url]) => {
-  const parts = path.split('/');
-  return {
-    category: parts.at(-4),
-    folder: parts.at(-3),
-    url,
-  };
-});
+const spriteEntries = Array.from(new Map(
+  Object.entries(spriteFiles).map(([path, url]) => {
+    const parts = path.split('/');
+    const entry = {
+      category: parts.at(-4),
+      folder: parts.at(-3),
+      url,
+    };
+    return [`${entry.category.toLowerCase()}/${entry.folder.toLowerCase()}`, entry];
+  })
+).values());
 
 const normalize = (value) => String(value ?? '')
   .toLowerCase()
@@ -86,6 +97,12 @@ const previewCatalog = spriteEntries.map(
     previewOnly: true,
   })
 );
+
+const EPIC_PREVIEW_ORDER = ['thanos', 'batman', 'ironman', 'joker'];
+const epicPreviewCatalog = previewCatalog
+  .filter((skin) => skin.rarity === 'epic')
+  .sort((a, b) => EPIC_PREVIEW_ORDER.indexOf(normalize(a.assetKey))
+    - EPIC_PREVIEW_ORDER.indexOf(normalize(b.assetKey)));
 
 function unwrapArray(payload, keys) {
   if (Array.isArray(payload)) return payload;
@@ -231,27 +248,17 @@ function rewardSkin(reward) {
 }
 
 const ROLL_OPTIONS = [
-  {
-    count: 1,
-    img: roll1Img,
-    label: '1 ROLL',
-  },
-  {
-    count: 10,
-    img: rolls10Img,
-    label: '10 ROLLS',
-  },
-  {
-    count: 100,
-    img: rolls100Img,
-    label: '100 ROLLS',
-  },
+  { count: 1, img: roll1Img, label: '1 ROLL' },
+  { count: 10, img: rolls10Img, label: '10 ROLLS' },
+  { count: 100, img: rolls100Img, label: '100 ROLLS' },
 ];
 
 export default function GachaPage({
   setCurrentPage,
   initialView = 'roll',
-}) {  const [catalog, setCatalog] = useState([]);
+  onSkinSelected,
+}) {
+  const [catalog, setCatalog] = useState([]);
   const [inventory, setInventory] = useState(null);
 
   const [busy, setBusy] = useState('');
@@ -261,6 +268,7 @@ export default function GachaPage({
   const [result, setResult] = useState(null);
 const [view, setView] = useState(initialView);
   const [loaded, setLoaded] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
 
   const pendingKey = useRef(null);
   const mounted = useRef(false);
@@ -314,11 +322,13 @@ const [view, setView] = useState(initialView);
   );
 
   const money = safeNumber(inventory?.balance);
+  const activeEpicPreview = epicPreviewCatalog[previewIndex];
 
   const rewards = useMemo(
     () => rewardsFrom(result),
     [result]
   );
+  const totalRefund = safeNumber(result?.refund ?? result?.data?.refund);
 
   // Quay Gacha: kết quả do Backend quyết định.
   const handleRoll = async (count) => {
@@ -372,8 +382,6 @@ const [view, setView] = useState(initialView);
     }
   };
 
-  const [previewSkinId, setPreviewSkinId] = useState(null);
-
   // Trang bị skin đã sở hữu.
   const handleEquip = async (skinId) => {
     if (!loaded || busy) return;
@@ -388,7 +396,9 @@ const [view, setView] = useState(initialView);
       const fresh = await getSkinInventory();
 
       if (mounted.current) {
-        setInventory(parseInventory(fresh));
+        const nextInventory = parseInventory(fresh);
+        setInventory(nextInventory);
+        onSkinSelected?.(nextInventory.selectedSkinId);
         setNotice('Đã trang bị skin và đồng bộ Backend.');
       }
     } catch {
@@ -501,17 +511,54 @@ const [view, setView] = useState(initialView);
                     aria-label={label}
                   >
                     <img src={img} alt="" />
-
                     {busy === `roll-${count}` && (
-                      <span className="gacha-busy-label">
-                        ĐANG QUAY…
-                      </span>
+                      <span className="gacha-busy-label">ĐANG QUAY…</span>
                     )}
                   </button>
                 ))}
               </div>
             </div>
             </div>
+            <aside className="gacha-epic-preview" aria-label="Epic skin slideshow">
+              {activeEpicPreview ? (
+                <div
+                  className="gacha-epic-preview__slide"
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`Slide ${previewIndex + 1} of ${epicPreviewCatalog.length}`}
+                  aria-live="polite"
+                >
+                  <button
+                    type="button"
+                    className="gacha-epic-preview__arrow gacha-epic-preview__arrow--previous"
+                    aria-label="Previous epic skin"
+                    disabled={epicPreviewCatalog.length < 2}
+                    onClick={() => setPreviewIndex((index) =>
+                      cyclePreviewIndex(index, -1, epicPreviewCatalog.length))}
+                  >
+                    <span aria-hidden="true">‹</span>
+                  </button>
+                  <img
+                    key={activeEpicPreview.id}
+                    className="gacha-epic-preview__image"
+                    src={imageFor(activeEpicPreview)}
+                    alt={`${activeEpicPreview.name.replace(/\s*PacMan$/i, '')} skin`}
+                  />
+                  <button
+                    type="button"
+                    className="gacha-epic-preview__arrow gacha-epic-preview__arrow--next"
+                    aria-label="Next epic skin"
+                    disabled={epicPreviewCatalog.length < 2}
+                    onClick={() => setPreviewIndex((index) =>
+                      cyclePreviewIndex(index, 1, epicPreviewCatalog.length))}
+                  >
+                    <span aria-hidden="true">›</span>
+                  </button>
+                </div>
+              ) : (
+                <p role="status">Epic previews are unavailable.</p>
+              )}
+            </aside>
           </main>
         )}
 
@@ -528,10 +575,6 @@ const [view, setView] = useState(initialView);
                 {rewards.map((reward, index) => {
                   const skin = rewardSkin(reward);
                   const image = imageFor(skin);
-
-                  const refund = safeNumber(
-                    reward?.refund ?? reward?.refundAmount
-                  );
 
                   const duplicate = Boolean(
                     reward?.duplicate ?? reward?.isDuplicate
@@ -570,9 +613,6 @@ const [view, setView] = useState(initialView);
                       {duplicate && (
                         <p className="gacha-duplicate">
                           DUPLICATED
-                          {refund !== null
-                            ? ` +${refund.toLocaleString('en-US')} pts`
-                            : ''}
                         </p>
                       )}
                     </article>
@@ -590,13 +630,19 @@ const [view, setView] = useState(initialView);
               </div>
             )}
 
-            <button
+            {totalRefund !== null && totalRefund > 0 && (
+              <p className="gacha-duplicate">
+                Total refund: +{totalRefund.toLocaleString('en-US')} pts
+              </p>
+            )}
+
+            <UiverseButton
               type="button"
               className="gacha-text-button"
               onClick={() => setView('roll')}
             >
               ROLL AGAIN
-            </button>
+            </UiverseButton>
           </main>
         )}
 
@@ -657,8 +703,9 @@ const [view, setView] = useState(initialView);
                     </h2>
 
                     {loaded && owned && (
-                      <button
+                      <UiverseButton
                         type="button"
+                        className="gacha-equip-button"
                         disabled={selected || !!busy}
                         onClick={() => handleEquip(skin.id)}
                       >
@@ -667,7 +714,7 @@ const [view, setView] = useState(initialView);
                           : selected
                             ? 'Đang dùng'
                             : 'Trang bị'}
-                      </button>
+                      </UiverseButton>
                     )}
                   </article>
                 );
