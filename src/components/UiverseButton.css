@@ -1,0 +1,78 @@
+/* From Uiverse.io by Wendell47 - https://uiverse.io/Wendell47/gentle-cheetah-21
+   MIT License, Copyright (c) Wendell47 (Wendel Araujo dos Santos) */
+.uiverse-button.uiverse-button {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 24px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10rem;
+  background: var(--color-accent);
+  box-shadow: var(--shadow-card);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 20ms ease;
+}
+
+.uiverse-button.uiverse-button:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.uiverse-button.uiverse-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.uiverse-button.uiverse-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.uiverse-button__label {
+  position: relative;
+  z-index: 2;
+}
+
+.uiverse-button__hover-effect {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.uiverse-button__hover-effect > span {
+  width: 10rem;
+  height: 10rem;
+  border-radius: 40rem;
+  background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-accent-highlight) 49%, var(--color-accent-glow) 100%);
+  filter: blur(20px);
+  opacity: 0.5;
+  animation: uiverse-button-effect 3s linear infinite;
+  transition: width 400ms, height 400ms;
+}
+
+.uiverse-button.uiverse-button:hover:not(:disabled) .uiverse-button__hover-effect > span {
+  width: 8rem;
+  height: 8rem;
+}
+
+@keyframes uiverse-button-effect {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uiverse-button__hover-effect > span {
+    animation: none;
+    transition: none;
+  }
+}

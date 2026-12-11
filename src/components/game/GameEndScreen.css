@@ -67,21 +67,11 @@
 }
 
 .game-end-title--lose {
-  color: #f5a1b3;
-
-  text-shadow:
-    2px 3px 0 #773e55,
-    4px 6px 0 #3a2430,
-    0 0 24px rgba(255, 100, 150, 0.35);
+  color: var(--color-danger);
 }
 
 .game-end-title--win {
-  color: #ffe66a;
-
-  text-shadow:
-    2px 3px 0 #8a571c,
-    4px 6px 0 #493218,
-    0 0 26px rgba(255, 220, 80, 0.5);
+  color: var(--color-accent);
 }
 
 /* =========================================
@@ -147,7 +137,7 @@
 }
 
 .game-end-screen .game-end-image-button:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: 12px;
 }

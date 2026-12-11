@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FRUIT_CATALOG, normalizeFruitType } from '../game/fruitCatalog';
+import { FRUIT_SPRITE_URLS } from '../game/fruitSprites';
 import './FruitEffects.css';
 
 // Expects server absolute expiresAt timestamps; does not create gameplay effects.
@@ -9,17 +10,21 @@ export default function FruitEffects({ effects = [], serverOffsetMs = 0 }) {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, []);
-  const visible = (Array.isArray(effects) ? effects : []).flatMap((effect) => {
+  const visible = [...new Set((Array.isArray(effects) ? effects : []).flatMap((effect) => {
     const fruitType = normalizeFruitType(effect?.fruitType ?? effect?.type);
     const expiry = Date.parse(effect?.expiresAt ?? '');
-    if (!fruitType || !Number.isFinite(expiry)) return [];
-    const remaining = Math.ceil((expiry - now - serverOffsetMs) / 1000);
-    return remaining > 0 ? [{ ...effect, fruitType, remaining }] : [];
-  });
+    return fruitType && Number.isFinite(expiry) && expiry - now - serverOffsetMs > 0
+      ? [fruitType]
+      : [];
+  }))];
   if (!visible.length) return null;
-  return <div className="fruit-effects" aria-label="Active fruit effects">
-    {visible.map((effect, index) => <div className={`fruit-effects__pill fruit-effects__pill--${effect.fruitType}`} key={effect.id ?? `${effect.fruitType}-${index}`}>
-      <strong>{FRUIT_CATALOG[effect.fruitType].label}</strong><span>{effect.remaining}s</span>
-    </div>)}
+
+  return <div className="fruit-effects" role="list" aria-label="Active fruit effects">
+    {visible.map((fruitType) => {
+      const fruit = FRUIT_CATALOG[fruitType];
+      return <span className="fruit-effects__icon" role="listitem" key={fruitType}>
+        <img src={FRUIT_SPRITE_URLS[fruit.spriteKey]} alt={fruit.label} />
+      </span>;
+    })}
   </div>;
 }
