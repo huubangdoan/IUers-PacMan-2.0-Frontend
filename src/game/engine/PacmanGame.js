@@ -119,7 +119,7 @@ export default class PacmanGame {
       this.setConnection('Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.');
       return;
     }
-    this.socket.connect(token, { mapId: this.mapDefinition.id, modeId: this.gameMode.id });
+   this.socket.connect(token, { mapId: this.mapDefinition.id, modeId: this.gameMode.id });
   }
 
   queueMove(direction) {
