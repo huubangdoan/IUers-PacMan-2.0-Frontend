@@ -1,14 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Montserrat:wght@400;500;600;700&display=swap');
 :root {
-  --bg-black: #050505;        /* Đen tuyền nền trang */
-  --card-bg: #111111;         /* Đen đậm nền  */
-  --text-yellow: #f3e06e;     /* Vàng chanh nhạt tiêu đề */
-  --accent-yellow: #ffdf00;   /* Vàng tươi Pac-Man nút bấm / điểm nhấn */
-  --text-body: #f8e682;       /* Vàng kem văn bản */
-  --border-line: #333333;     /* Đường viền xám đen */
-  font-family: 'Montserrat' , system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  line-height: 1.5;
-
+  font-family: var(--font-family);
+  line-height: var(--line-height-body);
 }
 
 * {
@@ -19,17 +11,10 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  /* Sử dụng ảnh nền từ thư mục assets */
-  background-image: 
-    linear-gradient(rgba(10, 10, 20, 0.4), rgba(5, 5, 15, 0.5)), /* Phủ 1 lớp tối để chữ và các viền vàng neon nổi bật, không bị chói */
-    url('./assets/game-bg.webp');
-  backdrop-filter: brightness(1.15) contrast(1.05);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed; /* Cố định ảnh nền khi cuộn trang */
-  color: #ffffff;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--color-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  line-height: var(--line-height-body);
 }
   
 
@@ -52,31 +37,32 @@ header, .navbar {
 
 /* Định kiểu cho nút bấm chung (override nút mặc định của trình duyệt) */
 button {
-  background-color: var(--accent-yellow);
-  color: #000000;
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   padding: 10px 24px;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-family);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
 
 button:hover {
-  background-color: #e6c800;
+  background-color: var(--color-accent-hover);
 }
 
 :where(a, button, input):focus-visible {
-  outline: 3px solid #ffffff;
+  outline: 3px solid var(--color-accent);
   outline-offset: 3px;
 }
 
 /* Tiêu đề IUers' Pacman */
 h1 {
-  font-family: 'Cinzel Decorative', serif;
-  color: var(--text-yellow);
+  font-family: var(--font-family);
+  color: var(--color-text-primary);
   font-size: 48px;
+  letter-spacing: var(--tracking-display);
   margin-top: 20px;
 }
 .auth-box {

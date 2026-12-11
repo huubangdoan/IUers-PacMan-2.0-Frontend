@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light;
+  --color-page: #ffffff;
+  --color-surface: #f5f5f7;
+  --color-surface-raised: #ffffff;
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #86868b;
+  --color-border: rgba(0, 0, 0, 0.06);
+  --color-accent: #0071e3;
+  --color-accent-hover: #0063c7;
+  --color-accent-soft: rgba(0, 113, 227, 0.12);
+  --color-accent-highlight: #54a6ff;
+  --color-accent-glow: #b8d7ff;
+  --color-on-accent: #ffffff;
+  --color-danger: #ff3b30;
+  --color-success: #248a3d;
+  --color-warning: #ff9f0a;
+  --color-glass: rgba(255, 255, 255, 0.74);
+  --color-glass-raised: rgba(255, 255, 255, 0.9);
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.04);
+  --shadow-floating: 0 16px 48px rgba(0, 0, 0, 0.08);
+  --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+  --tracking-display: -0.035em;
+  --line-height-body: 1.5;
+  --radius-card: 24px;
+  --radius-card-large: 28px;
+  --radius-pill: 999px;
+  --radius-input: 14px;
+  --section-space: clamp(80px, 8vw, 120px);
+  --material-glass: blur(20px) saturate(180%);
+  --bg-black: var(--color-page);
+  --card-bg: var(--color-surface);
+  --text-yellow: var(--color-text-primary);
+  --accent-yellow: var(--color-accent);
+  --text-body: var(--color-text-primary);
+  --border-line: var(--color-border);
+  --arcade-bg: var(--color-page);
+  --arcade-surface: var(--color-surface);
+  --arcade-surface-raised: var(--color-surface-raised);
+  --arcade-accent: var(--color-accent);
+  --arcade-accent-bright: var(--color-text-primary);
+  --arcade-text: var(--color-text-primary);
+  --arcade-muted: var(--color-text-secondary);
+  --arcade-border: var(--color-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-page: #000000;
+    --color-surface: #1c1c1e;
+    --color-surface-raised: #1c1c1e;
+    --color-text-primary: #f5f5f7;
+    --color-text-secondary: #86868b;
+    --color-border: rgba(255, 255, 255, 0.09);
+    --color-glass: rgba(28, 28, 30, 0.78);
+    --color-glass-raised: rgba(28, 28, 30, 0.92);
+    --color-accent-hover: #0a84ff;
+    --color-accent-soft: rgba(10, 132, 255, 0.18);
+    --color-accent-highlight: #64a7ff;
+    --color-accent-glow: #b7d9ff;
+    --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.08);
+    --shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.18);
+  }
+}

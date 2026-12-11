@@ -12,6 +12,7 @@ import LoginPage from './pages/LoginPage';
 import MapSelectPage from './pages/MapSelectPage';
 import RegisterPage from './pages/RegisterPage';
 import { getSkinInventory } from './services/gachaApi';
+import { logoutApi } from './services/api';
 import Stack from './utils/Stack';
 
 const PAGE_BY_PATH = {
@@ -39,6 +40,8 @@ function App() {
   const [authStatus, setAuthStatus] = useState(
     () => (localStorage.getItem('token') ? 'checking' : 'unauthenticated'),
   );
+  const [selectedSkinId, setSelectedSkinId] = useState(null);
+  const [logoutWarning, setLogoutWarning] = useState('');
   const historyRef = useRef(new Stack());
 
   useEffect(() => {
@@ -50,8 +53,12 @@ function App() {
 
     let active = true;
     getSkinInventory()
-      .then(() => {
+      .then((inventory) => {
         if (active && localStorage.getItem('token') === token) {
+          const data = inventory?.data && !Array.isArray(inventory.data)
+            ? inventory.data
+            : inventory;
+          setSelectedSkinId(data?.selectedSkinId ?? data?.selectedSkin?.id ?? null);
           setAuthStatus('authenticated');
         }
       })
@@ -76,13 +83,22 @@ function App() {
     navigate(PATH_BY_PAGE[page] ?? '/', options);
   };
   
-  const handleLogout = () => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
-  setAuthStatus('unauthenticated');
-  historyRef.current = new Stack();
-  navigate('/', { replace: true });
-};
+  const handleLogout = async () => {
+    const token = localStorage.getItem('token');
+    const logoutRequest = token ? logoutApi(token) : Promise.resolve();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setAuthStatus('unauthenticated');
+    historyRef.current = new Stack();
+    navigate('/', { replace: true });
+
+    try {
+      await logoutRequest;
+      setLogoutWarning('');
+    } catch {
+      setLogoutWarning('Đã đăng xuất ở trình duyệt, nhưng máy chủ chưa thu hồi được phiên đăng nhập.');
+    }
+  };
 
   const goBack = () => {
     while (!historyRef.current.isEmpty()) {
@@ -117,6 +133,11 @@ function App() {
       )}
 
       <main id="main-content" className="content-container">
+        {logoutWarning && (
+          <p className="form-feedback form-feedback--error" role="alert">
+            {logoutWarning}
+          </p>
+        )}
         <Routes>
           <Route
             path="/"
@@ -150,7 +171,15 @@ function App() {
 
             ))}
           />
-          <Route path="/gacha" element={<GachaPage setCurrentPage={setCurrentPage} />} />
+          <Route
+            path="/gacha"
+            element={(
+              <GachaPage
+                setCurrentPage={setCurrentPage}
+                onSkinSelected={setSelectedSkinId}
+              />
+            )}
+          />
           <Route
             path="/map-select"
             element={(
@@ -167,6 +196,7 @@ function App() {
     <GachaPage
       setCurrentPage={setCurrentPage}
       initialView="skins"
+      onSkinSelected={setSelectedSkinId}
     />
   }
 />
@@ -176,6 +206,7 @@ function App() {
 <GamePage
   onBack={() => navigate('/map-select')}
   gameMode={GAME_MODES[selectedModeId]}
+  selectedSkinId={selectedSkinId}
 />            )}
           />
           <Route path="*" element={<Navigate to="/" replace />} />
