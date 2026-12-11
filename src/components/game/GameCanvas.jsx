@@ -96,12 +96,11 @@ const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
   return (
     <section className="game-shell" aria-label="Trò chơi IUers Pacman">
       <div className="game-hud">
-        <button type="button" className="game-back-button" onClick={handleBack}>← HOME</button>
+        <button type="button" className="game-back-button" onClick={handleBack}>← BACK</button>
         <span>Score: <strong>{score}</strong></span>
         <span>Lives: <strong>{'❤'.repeat(Math.max(lives, 0))}</strong></span>
         <span>Times: <strong>{formatTime(seconds)}</strong></span>
         {bestScore !== null && <span>Best score: <strong>{bestScore}</strong></span>}
-        <span className="game-connection">{connection}</span>
         <button type="button" disabled={!isConnected} onClick={() => gameRef.current?.finish()}>
           End & Save
         </button>
