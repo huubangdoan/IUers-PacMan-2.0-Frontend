@@ -372,6 +372,8 @@ const [view, setView] = useState(initialView);
     }
   };
 
+  const [previewSkinId, setPreviewSkinId] = useState(null);
+
   // Trang bị skin đã sở hữu.
   const handleEquip = async (skinId) => {
     if (!loaded || busy) return;
@@ -606,12 +608,6 @@ const [view, setView] = useState(initialView);
               MY SKINS
             </h1>
 
-            <p className="gacha-skins-caption">
-              {loaded
-                ? 'Bộ sưu tập và skin đang trang bị từ Backend.'
-                : 'Chỉ xem trước ảnh skin, chưa xác nhận quyền sở hữu.'}
-            </p>
-
             <div className="gacha-grid">
               {displayCatalog.map((skin, index) => {
                 const owned =
@@ -659,14 +655,6 @@ const [view, setView] = useState(initialView);
                         skin.skinName ||
                         String(skin.id)}
                     </h2>
-
-                    <p className="gacha-card-caption">
-                      {!loaded
-                        ? 'Ảnh xem trước'
-                        : owned
-                          ? 'Đã sở hữu'
-                          : 'Chưa sở hữu'}
-                    </p>
 
                     {loaded && owned && (
                       <button
