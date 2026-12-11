@@ -54,4 +54,7 @@ export const loginApi = (credentials) => api.post('/auth/login', credentials)
 
 export const registerApi = (userData) => api.post('/auth/register', userData)
 
+export const logoutApi = (token) =>
+  api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } })
+
 export default api
