@@ -34,6 +34,8 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   const [gameResult, setGameResult] = useState(null);
   const [lives, setLives] = useState(3);      // MỚI
   const [seconds, setSeconds] = useState(0);  // MỚI
+  const [outcome, setOutcome] = useState(null);   // 'win' | 'lose' | null
+const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
 
 
   onBackRef.current = onBack;
@@ -43,7 +45,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
     if (!isConnected || gameResult) return undefined;
     const id = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
-  }, [isConnected, gameResult]);
+  }, [isConnected, gameResult, outcome]);
 
   const handleBack = () => {
     if (!isConnected) {
@@ -57,6 +59,8 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   useEffect(() => {
      setLives(3);     // MỚI: reset khi tạo game mới
      setSeconds(0);   // MỚI
+     setOutcome(null);
+     setGameResult(null);
     const game = new PacmanGame(canvasRef.current, {
       tileSize,
       socketUrl: getWebSocketUrl(),
@@ -67,6 +71,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       onScore: setScore,
       onBestScore: setBestScore,
       onLives: setLives,   // MỚI
+      onGameOver : setOutcome,
       onMessage: setGameMessage,
       onFruitEffects: setFruitEffects,
       onGameResult: setGameResult,
@@ -86,7 +91,7 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
       game.stop();
       gameRef.current = null;
     };
-  }, [tileSize, mapDefinition, gameMode]);
+  }, [tileSize, mapDefinition, gameMode, attempt]);
 
   return (
     <section className="game-shell" aria-label="Trò chơi IUers Pacman">
@@ -102,6 +107,14 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
         </button>
       </div>
       <canvas ref={canvasRef} className="game-canvas" />
+      {outcome && (
+  <div className={`game-over game-over--${outcome}`} role="dialog" aria-live="assertive">
+    <h2>{outcome === 'lose' ? 'YOU LOSE!!' : 'YOU WIN!'}</h2>
+    <p>Điểm: <strong>{score}</strong> · Thời gian: <strong>{formatTime(seconds)}</strong></p>
+    <button type="button" onClick={() => setAttempt((a) => a + 1)}>TRY AGAIN</button>
+    <button type="button" onClick={() => onBackRef.current?.()}>MAIN MENU</button>
+  </div>
+)}
       <FruitEffects effects={fruitEffects} />
       {gameResult && (
         <p className={`game-result game-result--${gameResult.kind}`} role="status">

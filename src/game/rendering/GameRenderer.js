@@ -21,7 +21,9 @@ export default class GameRenderer {
 
   initialize(sprites, collected = new Set(), { dotsEnabled = true, fog = null } = {}) {
     const { map, tileSize, backgroundContext } = this;
-    const background = sprites['other/Background.webp'];
+    const background = sprites['Menu Graphics/backGround1.webp']
+  ?? sprites['Menu Graphics/backGround1.png']
+  ?? sprites['other/Background.webp'];
     if (background) {
       backgroundContext.drawImage(background, 0, 0, this.canvas.width, this.canvas.height);
     }
@@ -44,20 +46,24 @@ export default class GameRenderer {
   }
 
   syncCollected(collected) {
-    if (!this.initialized) return;
-    const { map, tileSize, dotsContext } = this;
-    dotsContext.clearRect(0, 0, this.dotsCanvas.width, this.dotsCanvas.height);
-    if (!this.dotSprite || !this.dotsEnabled) return;
+  if (!this.initialized) return;
+  const { map, tileSize, dotsContext } = this;
+  dotsContext.clearRect(0, 0, this.dotsCanvas.width, this.dotsCanvas.height);
+  if (!this.dotsEnabled) return;
 
-    for (let row = 0; row < map.length; row += 1) {
-      for (let col = 0; col < map[row].length; col += 1) {
-        const tile = map[row][col];
-        if ((tile === 0 || tile >= 7) && !collected.has(`${row}:${col}`)) {
-          dotsContext.drawImage(this.dotSprite, col * tileSize, row * tileSize, tileSize, tileSize);
-        }
+  const half = 2; // nửa cạnh: chấm 4x4px (to hơn thì đổi thành 2.5)
+  dotsContext.fillStyle = '#ffffff';
+  for (let row = 0; row < map.length; row += 1) {
+    for (let col = 0; col < map[row].length; col += 1) {
+      const tile = map[row][col];
+      if ((tile === 0 || tile >= 7) && !collected.has(`${row}:${col}`)) {
+        const cx = col * tileSize + tileSize / 2;
+        const cy = row * tileSize + tileSize / 2;
+        dotsContext.fillRect(cx - half, cy - half, half * 2, half * 2);
       }
     }
   }
+}
 
   collect(row, col) {
     if (!this.initialized) return;
