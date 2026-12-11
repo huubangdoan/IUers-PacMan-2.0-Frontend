@@ -91,14 +91,14 @@ function GameCanvas({ tileSize = 32, onBack, mapDefinition, gameMode = DEFAULT_G
   return (
     <section className="game-shell" aria-label="Trò chơi IUers Pacman">
       <div className="game-hud">
-        <button type="button" className="game-back-button" onClick={handleBack}>← Trang chủ</button>
-        <span>Điểm: <strong>{score}</strong></span>
-        <span>Mạng: <strong>{'❤'.repeat(Math.max(lives, 0))}</strong></span>
-        <span>Thời gian: <strong>{formatTime(seconds)}</strong></span>
-        {bestScore !== null && <span>Điểm cao nhất: <strong>{bestScore}</strong></span>}
+        <button type="button" className="game-back-button" onClick={handleBack}>← HOME</button>
+        <span>Score: <strong>{score}</strong></span>
+        <span>Lives: <strong>{'❤'.repeat(Math.max(lives, 0))}</strong></span>
+        <span>Times: <strong>{formatTime(seconds)}</strong></span>
+        {bestScore !== null && <span>Best score: <strong>{bestScore}</strong></span>}
         <span className="game-connection">{connection}</span>
         <button type="button" disabled={!isConnected} onClick={() => gameRef.current?.finish()}>
-          Kết thúc và lưu điểm
+          End & Save
         </button>
       </div>
       <canvas ref={canvasRef} className="game-canvas" />
