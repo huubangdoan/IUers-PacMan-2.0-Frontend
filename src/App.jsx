@@ -173,8 +173,10 @@ function App() {
           <Route
             path="/game"
             element={renderAuthenticatedPage(
-              <GamePage onBack={goBack} gameMode={GAME_MODES[selectedModeId]} />,
-            )}
+<GamePage
+  onBack={() => navigate('/map-select')}
+  gameMode={GAME_MODES[selectedModeId]}
+/>            )}
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
