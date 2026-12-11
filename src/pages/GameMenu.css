@@ -1,19 +1,253 @@
-.game-menu-page { min-height: calc(100vh - 90px); display: grid; place-items: center; padding: 32px 20px 44px; }
-.game-menu-card { width: min(100%, 640px); padding: clamp(28px, 5vw, 56px); text-align: center; border: 1px solid rgba(255,223,0,.55); border-radius: 24px; background: rgba(5,8,25,.86); backdrop-filter: blur(14px); box-shadow: 0 0 50px rgba(255,215,0,.12), inset 0 0 35px rgba(255,255,255,.025); }
-.game-menu-eyebrow { color: #f8e682; letter-spacing: .24em; font-size: .72rem; font-weight: 700; }
-.game-menu-title { margin: 16px 0 28px; font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.2; text-shadow: 0 0 24px rgba(255,223,0,.56); }
-.game-menu-title span { color: #ffdf00; }
-.game-menu-characters { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 26px); margin: 0 0 34px; }
-.game-menu-characters img { width: clamp(34px, 8vw, 56px); height: clamp(34px, 8vw, 56px); object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(255,255,255,.18)); }
-.game-menu-actions { display: flex; flex-direction: column; gap: 13px; width: min(100%, 340px); margin: 0 auto; }
-.game-menu-card button { min-height: 48px; }
-.game-menu-actions button:not(.game-menu-primary), .game-menu-panel button { border: 1px solid #ffdf00; background: rgba(15,17,36,.7); color: #ffdf00; }
-.game-menu-actions button:not(.game-menu-primary):hover, .game-menu-panel button:hover { background: rgba(255,223,0,.16); }
-.game-menu-panel { max-width: 420px; margin: auto; }
-.game-menu-panel h2 { color: #ffdf00; font-size: 1.35rem; }
-.game-menu-panel p { color: #fff; line-height: 1.65; }
-.game-menu-panel button { margin-top: 15px; }
-.game-menu-signout { margin-top: 28px; padding: 8px 18px; min-height: 36px !important; background: transparent; color: #ddd; text-decoration: underline; }
-.game-menu-signout:hover { background: rgba(255,255,255,.1); color: #fff; }
-@media (max-width: 480px) { .game-menu-page { padding: 25px 14px 45px; } .game-menu-card { padding: 28px 18px; } .game-menu-eyebrow { letter-spacing: .12em; } }
-.game-menu-current-map { color: #ffdf00; font-weight: bold; margin: 0 0 18px; }
+
+/* =========================================
+   GAME MENU - PAGE LAYOUT
+   ========================================= */
+
+.game-menu-page {
+  min-height: calc(100dvh - 90px);
+  display: grid;
+  place-items: center;
+  padding: 10px 16px;
+  box-sizing: border-box;
+}
+
+.game-menu-card {
+  width: min(100%, 640px);
+  padding: 18px 26px;
+  text-align: center;
+  border: 1px solid rgba(255, 223, 0, 0.55);
+  border-radius: 24px;
+  background: rgba(5, 8, 25, 0.86);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 0 50px rgba(255, 215, 0, 0.12),
+    inset 0 0 35px rgba(255, 255, 255, 0.025);
+}
+
+/* =========================================
+   TITLE
+   ========================================= */
+
+.game-menu-eyebrow {
+  color: #f8e682;
+  letter-spacing: 0.24em;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.game-menu-title {
+  margin: 6px 0 12px;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  line-height: 1.2;
+  text-shadow: 0 0 24px rgba(255, 223, 0, 0.56);
+}
+
+.game-menu-title span {
+  color: #ffdf00;
+}
+
+/* =========================================
+   PAC-MAN & GHOST CHARACTERS
+   ========================================= */
+
+.game-menu-characters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 26px);
+  margin: 0 0 12px;
+}
+
+.game-menu-characters img {
+  width: clamp(34px, 8vw, 56px);
+  height: clamp(34px, 8vw, 56px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(
+    0 0 10px rgba(255, 255, 255, 0.18)
+  );
+}
+
+/* =========================================
+   CURRENT MAP
+   ========================================= */
+
+.game-menu-current-map {
+  color: #ffdf00;
+  font-weight: bold;
+  font-size: 0.88rem;
+  margin: 0 0 10px;
+}
+
+/* =========================================
+   IMAGE BUTTONS
+   START / GACHA / SKIN / HELP
+   ========================================= */
+
+.game-menu-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: min(100%, 190px);
+  margin: 0 auto;
+}
+
+.game-menu-actions .game-menu-image-button:not(:last-child) {
+  margin-bottom: -18px;
+}
+
+/*
+ * Ảnh gốc có khoảng trống trong suốt.
+ * Dùng margin âm để các ảnh gần nhau,
+ * thay vì dùng height cố định và cắt ảnh.
+ */
+
+.game-menu-card .game-menu-actions .game-menu-image-button {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+
+  cursor: pointer;
+  line-height: 0;
+  overflow: visible;
+
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.game-menu-card .game-menu-actions .game-menu-image-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Hover */
+
+.game-menu-card .game-menu-actions .game-menu-image-button:hover {
+  background: transparent;
+  border: none;
+  transform: scale(1.035);
+  filter: brightness(1.12);
+}
+
+.game-menu-card .game-menu-actions .game-menu-image-button:active {
+  transform: scale(0.97);
+}
+
+.game-menu-card .game-menu-actions .game-menu-image-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* =========================================
+   HOW TO PLAY PANEL
+   ========================================= */
+
+.game-menu-panel {
+  max-width: 420px;
+  margin: auto;
+}
+
+.game-menu-panel h2 {
+  color: #ffdf00;
+  font-size: 1.35rem;
+}
+
+.game-menu-panel p {
+  color: #ffffff;
+  line-height: 1.65;
+}
+
+.game-menu-panel button {
+  margin-top: 15px;
+  padding: 8px 16px;
+  min-height: 40px;
+  border: 1px solid #ffdf00;
+  background: rgba(15, 17, 36, 0.7);
+  color: #ffdf00;
+  cursor: pointer;
+}
+
+.game-menu-panel button:hover {
+  background: rgba(255, 223, 0, 0.16);
+}
+
+/* =========================================
+   RESPONSIVE - LAPTOP
+   ========================================= */
+
+@media (max-height: 800px) {
+  .game-menu-page {
+    padding: 8px 12px;
+  }
+
+  .game-menu-card {
+    padding: 14px 22px;
+  }
+
+  .game-menu-title {
+    margin: 4px 0 8px;
+  }
+
+  .game-menu-characters {
+    margin-bottom: 8px;
+  }
+
+  .game-menu-actions {
+  width: min(100%, 170px);
+  gap: 0;
+}
+
+.game-menu-actions .game-menu-image-button:not(:last-child) {
+  margin-bottom: -14px;
+}
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+   ========================================= */
+
+@media (max-width: 480px) {
+  .game-menu-page {
+    padding: 12px;
+  }
+
+  .game-menu-card {
+    padding: 16px 14px;
+  }
+
+  .game-menu-eyebrow {
+    letter-spacing: 0.12em;
+  }
+
+  .game-menu-title {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
+
+  .game-menu-characters {
+    gap: 10px;
+  }
+
+  .game-menu-characters img {
+    width: clamp(28px, 10vw, 40px);
+    height: clamp(28px, 10vw, 40px);
+  }
+
+  .game-menu-actions {
+    width: min(100%, 170px);
+    gap: 4px;
+  }
+}
