@@ -851,3 +851,19 @@ html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
 }
+.game-shell { position: relative; }
+.game-over {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff; text-align: center;
+}
+.game-over h2 { font-size: clamp(2.4rem, 8vw, 4.5rem); margin: 0; letter-spacing: 0.04em; }
+.game-over--lose h2 { color: #ff5a6e; text-shadow: 0 0 24px rgba(255, 90, 110, .6); }
+.game-over--win h2 { color: #ffdf00; text-shadow: 0 0 24px rgba(255, 223, 0, .6); }
+.game-over button {
+  min-width: 220px; padding: 14px 24px; border-radius: 12px; cursor: pointer;
+  border: 2px solid #53caff; background: rgba(15, 25, 60, .9); color: #fff;
+  font-weight: 800; letter-spacing: .1em; box-shadow: 0 0 18px rgba(83, 202, 255, .45);
+}
+.game-over button:hover { background: #1b355b; }

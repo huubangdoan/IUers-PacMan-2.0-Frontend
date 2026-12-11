@@ -33,6 +33,7 @@ export default class PacmanGame {
     onFruitEffects,
     onGameResult,
     onLives,
+    onGameOver,
     
     
   }) {
@@ -83,6 +84,7 @@ export default class PacmanGame {
     this.lives = 3;
     this.invulnerableUntil = 0;
     this.onLives = onLives; // thêm onLives vào tham số constructor để HUD hiển thị
+    this.onGameOver = onGameOver;
     this.lives = 3;
     this.invulnerableUntil = 0;
     this.totalDots = this.map.flat().filter((t) => t === 0 || t >= 7).length; // gồm cả ô 8
@@ -203,9 +205,10 @@ this.ignoreServerCorrections = false;
     
     this.features.onPlayerEnterCell(this, currentCell);
     if (this.collected.size >= this.totalDots) {
-      this.onMessage?.('Bạn đã thắng!');
-      this.finish();
-  return;
+      this.onMessage?.('YOU WIN!');
+this.onGameOver?.('win');
+this.finish();
+return;
 }
     this.handleSpecialTiles(currentCell);
     this.startNextPlayerMove(true);
@@ -357,11 +360,11 @@ this.ignoreServerCorrections = false;
   this.lives -= 1;
   this.onLives?.(this.lives);
   this.onMessage?.(`${message} Còn ${Math.max(this.lives, 0)} mạng`);
-  if (this.lives <= 0) {
-    this.onGameOver?.('lose'); // bỏ dòng này nếu bạn chưa làm màn hình thua
-    this.finish();
-    return;
-  }
+ if (this.lives <= 0) {
+  this.onGameOver?.('lose');
+  this.finish();
+  return;
+}
 
   this.player.correctPosition(RESPAWN_CELL.row, RESPAWN_CELL.col);
 
