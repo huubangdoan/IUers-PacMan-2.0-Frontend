@@ -1,27 +1,26 @@
 
 /* =========================================
-   GACHA PAGE - GENERAL LAYOUT
+   GACHA - GENERAL LAYOUT
    ========================================= */
 
 .gacha-page {
   position: relative;
   width: 100%;
-  height: calc(100dvh - 80px);
-  min-height: 0;
+  min-height: calc(100dvh - 64px);
+  height: auto;
+  padding: 10px 20px 34px;
   box-sizing: border-box;
-
-  padding: 10px 20px;
   color: var(--color-text-primary);
-
-  background: var(--color-page);
-
-  overflow: hidden;
+  overflow: visible;
 }
+
+
 
 .gacha-shell {
   position: relative;
   width: 100%;
-  height: 100%;
+  min-height: 0;
+  height: auto;
   margin: 0 auto;
   box-sizing: border-box;
 }
@@ -37,7 +36,7 @@
 }
 
 /* =========================================
-   TOP BUTTONS - BACK / MY SKINS
+   TOOLBAR - BACK / MY SKINS
    ========================================= */
 
 .gacha-toolbar {
@@ -49,18 +48,15 @@
 
 .gacha-page .gacha-image-btn {
   display: block;
+  min-height: 0;
   padding: 0;
   margin: 0;
-  min-height: 0;
   line-height: 0;
-
   border: 0 !important;
   border-radius: 0;
-
   background: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
-
   appearance: none;
 
   transition:
@@ -71,8 +67,8 @@
 .gacha-page .gacha-image-btn img {
   display: block;
   width: 100%;
-  height: auto;
   max-width: 100%;
+  height: auto;
   object-fit: contain;
   pointer-events: none;
 }
@@ -81,7 +77,6 @@
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-
   transform: scale(1.04);
   filter: brightness(1.12);
 }
@@ -111,7 +106,7 @@
 }
 
 /* =========================================
-   ROLL SCREEN - POSITION
+   ROLL SCREEN - TWO COLUMNS
    ========================================= */
 
 .gacha-stage--roll {
@@ -132,30 +127,37 @@
   align-items: center;
   justify-self: center;
   width: min(100%, 360px);
-  margin: 0;
-  margin-top: -4px;
+  margin: -4px 0 0;
 }
+
+/* =========================================
+   EPIC SKIN PREVIEW
+   ========================================= */
 
 .gacha-epic-preview {
   position: relative;
   grid-area: preview;
-  width: min(100%, 420px);
+  width: min(100%, 330px);
   justify-self: center;
+  margin-top: 0;
+  transform: translate(-13px, -18px);
 }
 
 .gacha-epic-preview__slide {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: min(54vh, 440px);
+  min-height: 320px;
 }
 
 .gacha-epic-preview__image {
-  width: min(100%, 360px);
-  height: min(50vh, 380px);
+  width: min(100%, 270px);
+  height: 270px;
   object-fit: contain;
   image-rendering: pixelated;
-  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(
+    0 16px 32px rgba(0, 0, 0, 0.42)
+  );
   animation: gacha-preview-appear 260ms ease both;
 }
 
@@ -170,12 +172,16 @@
   min-height: 44px;
   padding: 0;
   transform: translateY(-50%);
+
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
   background: rgba(28, 28, 30, 0.62);
   color: #fff;
   font-size: 1.8rem;
-  transition: background 180ms ease, transform 180ms ease;
+
+  transition:
+    background 180ms ease,
+    transform 180ms ease;
 }
 
 .gacha-epic-preview__arrow:hover:not(:disabled) {
@@ -209,15 +215,24 @@
     opacity: 0.25;
     transform: scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
   }
 }
 
+/* =========================================
+   RARITY COLORS
+   ========================================= */
+
 .gacha-skin-card.rarity-common {
   border-color: rgba(142, 142, 147, 0.36) !important;
-  background: linear-gradient(150deg, rgba(142, 142, 147, 0.22), rgba(28, 28, 30, 0.96)) !important;
+  background: linear-gradient(
+    150deg,
+    rgba(142, 142, 147, 0.22),
+    rgba(28, 28, 30, 0.96)
+  ) !important;
 }
 
 .gacha-skin-card.rarity-common .gacha-sprite-wrap {
@@ -226,7 +241,11 @@
 
 .gacha-skin-card.rarity-rare {
   border-color: rgba(10, 132, 255, 0.5) !important;
-  background: linear-gradient(150deg, rgba(10, 132, 255, 0.26), rgba(28, 28, 30, 0.96)) !important;
+  background: linear-gradient(
+    150deg,
+    rgba(10, 132, 255, 0.26),
+    rgba(28, 28, 30, 0.96)
+  ) !important;
 }
 
 .gacha-skin-card.rarity-rare .gacha-sprite-wrap {
@@ -235,7 +254,11 @@
 
 .gacha-skin-card.rarity-epic {
   border-color: rgba(191, 90, 242, 0.56) !important;
-  background: linear-gradient(150deg, rgba(191, 90, 242, 0.3), rgba(28, 28, 30, 0.96)) !important;
+  background: linear-gradient(
+    150deg,
+    rgba(191, 90, 242, 0.3),
+    rgba(28, 28, 30, 0.96)
+  ) !important;
 }
 
 .gacha-skin-card.rarity-epic .gacha-sprite-wrap {
@@ -243,21 +266,17 @@
 }
 
 /* =========================================
-   TITLE - GACHA
+   GACHA TITLE
    ========================================= */
 
 .gacha-title {
   margin: 0 0 16px;
-
-  text-align: center;
   color: var(--color-text-primary);
-
   font-size: clamp(2rem, 4vw, 3.2rem);
   font-weight: 800;
   line-height: 1.12;
-  letter-spacing: 0.045em;
-
   letter-spacing: var(--tracking-display);
+  text-align: center;
 
   background: transparent !important;
   border: 0 !important;
@@ -267,9 +286,8 @@
 .gacha-stage--roll .gacha-title {
   width: 100%;
   margin: 0 0 12px;
-
-  text-align: center;
   font-size: clamp(2rem, 3vw, 2.6rem);
+  text-align: center;
 }
 
 /* =========================================
@@ -278,14 +296,12 @@
 
 .gacha-info-panel {
   width: 100%;
-  box-sizing: border-box;
-
   padding: 16px 18px 14px;
+  box-sizing: border-box;
   text-align: center;
 
   border: 1px solid var(--color-border);
   border-radius: 22px;
-
   background: var(--color-glass);
   -webkit-backdrop-filter: var(--material-glass);
   backdrop-filter: var(--material-glass);
@@ -294,7 +310,6 @@
 
 .gacha-balance-label {
   color: var(--color-text-primary);
-
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -302,11 +317,9 @@
 
 .gacha-balance-value {
   margin-top: 4px;
-
   color: var(--color-text-primary);
   font-size: 1.65rem;
   font-weight: 800;
-
   overflow-wrap: anywhere;
 }
 
@@ -319,8 +332,8 @@
    ========================================= */
 
 .gacha-cost-info {
-  margin: 8px 0 10px;
   width: 100%;
+  margin: 8px 0 10px;
   text-align: center;
 }
 
@@ -349,7 +362,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-
   width: 100%;
   gap: 0;
 }
@@ -357,11 +369,9 @@
 .gacha-page .gacha-roll-btn {
   position: relative;
   display: block;
-
   width: min(100%, 175px);
   height: auto;
   min-height: 0;
-
   padding: 0;
   margin: 0;
 
@@ -369,13 +379,12 @@
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
-
   overflow: visible;
 }
 
 /*
  * Thu gọn khoảng trống trong suốt
- * giữa các ảnh nút mà không cắt glow.
+ * giữa các ảnh nút nhưng không cắt glow.
  */
 
 .gacha-page .gacha-roll-btn + .gacha-roll-btn {
@@ -384,16 +393,14 @@
 
 .gacha-busy-label {
   position: absolute;
+  right: 0;
   bottom: 0;
   left: 0;
-  right: 0;
-
-  line-height: 1.4;
-
   color: var(--color-on-accent);
   font-size: 0.72rem;
   font-weight: 700;
-  text-shadow: 0 2px 4px #000000;
+  line-height: 1.4;
+  text-shadow: 0 2px 4px #000;
 }
 
 /* =========================================
@@ -404,48 +411,71 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-
   min-height: 0;
 }
 
 .gacha-results-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
   justify-content: center;
-  align-items: flex-start;
 
-  gap: 16px;
   width: min(100%, 930px);
-  max-height: 52vh;
-
+  max-height: none;
+  margin: 0 auto;
   padding: 10px;
-  overflow-y: auto;
+  gap: 12px;
+
   box-sizing: border-box;
+  overflow: visible;
+}
+
+.gacha-results-grid .gacha-result-card {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+}
+
+.gacha-results-grid .gacha-result-sprite {
+  width: 100px;
+  height: 100px;
+}
+
+.gacha-results-grid .gacha-result-sprite img {
+  width: 85px;
+  height: 85px;
+}
+
+@media (max-width: 800px) {
+  .gacha-results-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .gacha-results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .gacha-result-card {
   width: 195px;
-  box-sizing: border-box;
-
   padding: 16px 14px;
+  box-sizing: border-box;
   text-align: center;
 
   background: var(--color-surface);
-
   border: 1px solid var(--color-border);
   border-radius: 17px;
-
   box-shadow: var(--shadow-card);
 }
 
 .gacha-result-sprite {
-  width: 130px;
-  height: 130px;
-
-  margin: 0 auto 10px;
-
   display: grid;
   place-items: center;
+  width: 130px;
+  height: 130px;
+  margin: 0 auto 10px;
 
   background: var(--color-surface-raised);
   border-radius: 12px;
@@ -454,7 +484,6 @@
 .gacha-result-sprite img {
   width: 105px;
   height: 105px;
-
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -465,14 +494,12 @@
 
 .gacha-result-card h2 {
   margin: 5px 0 8px;
-
   font-size: 1.18rem;
   overflow-wrap: anywhere;
 }
 
 .gacha-result-rarity {
   margin: 0 0 8px;
-
   color: var(--color-text-secondary);
   font-weight: 800;
 }
@@ -501,22 +528,20 @@
 }
 
 .gacha-stage--skins .gacha-skins-caption {
-  text-align: center;
   color: var(--color-text-secondary);
+  text-align: center;
 }
-
 
 .gacha-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-
   gap: 12px;
+
   width: min(100%, 1120px);
-  margin-inline: auto;
   max-height: 58vh;
+  margin-inline: auto;
   padding: 8px;
 
-  /* Vẫn cuộn được, nhưng không hiện thanh cuộn */
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -526,49 +551,34 @@
   display: none;
 }
 
-
 .gacha-skin-card {
   min-width: 0;
   padding: 12px;
-
   border: 1px solid var(--color-border);
   border-radius: 14px;
-
   background: var(--color-surface);
-}
-
-.gacha-skin-card.rarity-rare {
-  border-color: var(--color-accent);
-}
-
-.gacha-skin-card.rarity-epic {
-  border-color: var(--color-accent-hover);
 }
 
 .gacha-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   gap: 4px;
   min-height: 22px;
 }
 
 .gacha-rarity {
   color: var(--color-text-secondary);
-
-  text-transform: uppercase;
   font-size: 0.7rem;
   font-weight: 800;
+  text-transform: uppercase;
 }
 
 .gacha-equipped {
   padding: 3px 5px;
   border-radius: 5px;
-
   background: var(--color-accent-soft);
   color: var(--color-accent);
-
   font-size: 0.62rem;
   font-weight: 800;
 }
@@ -577,10 +587,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   height: 100px;
   margin: 9px 0;
-
   background: var(--color-surface-raised);
   border-radius: 10px;
 }
@@ -588,7 +596,6 @@
 .gacha-sprite-wrap img {
   width: 80px;
   height: 80px;
-
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -599,14 +606,12 @@
 
 .gacha-skin-card h2 {
   margin: 6px 0;
-
   font-size: 0.95rem;
   overflow-wrap: anywhere;
 }
 
 .gacha-card-caption {
   margin: 0 0 10px;
-
   color: var(--color-text-secondary);
   font-size: 0.78rem;
 }
@@ -614,38 +619,105 @@
 .gacha-skin-card > button {
   width: 100%;
   padding: 8px;
-
   border: 0;
   border-radius: 8px;
-
   background: var(--color-accent);
   color: var(--color-on-accent);
-
   font-weight: 700;
 }
 
 /* =========================================
    FEEDBACK
-   Chỉ hiện lỗi nếu JSX render error.
    ========================================= */
 
 .gacha-feedback {
   max-width: 790px;
   margin: 15px auto 0;
   padding: 10px 14px;
-
   border-radius: 10px;
-
-  color: var(--color-text-primary);
   background: var(--color-surface);
-
+  color: var(--color-text-primary);
   text-align: center;
   font-size: 0.86rem;
 }
 
 .gacha-feedback--error {
-  background: var(--color-surface);
   color: var(--color-danger);
+}
+
+/* =========================================
+   INSUFFICIENT POINTS - FLOATING TOAST
+   Rendered into document.body.
+   Does not affect Gacha layout height.
+   ========================================= */
+
+.gacha-insufficient-points {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: min(390px, calc(100vw - 32px));
+  margin: 0;
+  padding: 13px 14px;
+  box-sizing: border-box;
+
+  border: 1px solid rgba(255, 126, 155, 0.55);
+  border-radius: 14px;
+  background: rgba(49, 18, 39, 0.96);
+  color: #ffe1e8;
+
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.gacha-insufficient-points__icon {
+  flex: 0 0 auto;
+  color: #ff9bab;
+  font-size: 1.1rem;
+}
+
+.gacha-insufficient-points p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #ffe1e8 !important;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  text-align: left;
+  text-shadow: none !important;
+}
+
+.gacha-insufficient-points button {
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #fff !important;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.gacha-insufficient-points button:hover {
+  background: rgba(255, 255, 255, 0.20) !important;
 }
 
 /* =========================================
@@ -689,6 +761,19 @@
   .gacha-page .gacha-roll-btn + .gacha-roll-btn {
     margin-top: -12px;
   }
+
+  .gacha-epic-preview {
+    margin-top: -345px;
+  }
+
+  .gacha-epic-preview__slide {
+    min-height: 290px;
+  }
+
+  .gacha-epic-preview__image {
+    width: min(40%, 245px);
+    height: 245px;
+  }
 }
 
 /* =========================================
@@ -697,15 +782,7 @@
 
 @media (max-width: 760px) {
   .gacha-page {
-    height: auto;
-    min-height: calc(100dvh - 80px);
-    overflow: visible;
-
-    padding: 10px 12px 26px;
-  }
-
-  .gacha-shell {
-    height: auto;
+    padding: 10px 20px 16px;
   }
 
   .gacha-toolbar {
@@ -731,15 +808,17 @@
   }
 
   .gacha-epic-preview {
-    width: min(100%, 390px);
+    width: min(100%, 330px);
+    margin-top: 0;
   }
 
   .gacha-epic-preview__slide {
-    min-height: 300px;
+    min-height: 280px;
   }
 
   .gacha-epic-preview__image {
-    height: 280px;
+    width: min(100%, 240px);
+    height: 240px;
   }
 
   .gacha-stage--roll .gacha-title {
@@ -757,8 +836,33 @@
 }
 
 /* =========================================
-   RESPONSIVE - VERY SMALL MOBILE
+   RESPONSIVE - GRID BREAKPOINTS
    ========================================= */
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .gacha-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) and (min-width: 761px) {
+  .gacha-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gacha-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gacha-insufficient-points {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    padding: 12px;
+  }
+}
 
 @media (max-width: 420px) {
   .gacha-page {
@@ -779,36 +883,13 @@
   }
 }
 
-@media (max-width: 1100px) and (min-width: 761px) {
-  .gacha-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) and (min-width: 761px) {
-  .gacha-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .gacha-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 420px) {
-  .gacha-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .gacha-epic-preview__image {
     animation: none;
   }
 
-  .gacha-epic-preview__arrow {
+  .gacha-epic-preview__arrow,
+  .gacha-page .gacha-image-btn {
     transition: none;
   }
 }

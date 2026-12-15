@@ -122,6 +122,13 @@ export default class PacmanGame {
         loadFruitSprites(),
       ]);
       this.sprites = { ...sprites, ...fruitSprites };
+
+console.log('[SKIN DEBUG]', {
+  map: this.gameMode.id,
+  selectedSkinId: this.playerSkinId,
+  pacmanSprite: this.sprites['right/1.webp']?.src,
+});
+
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
         dotsEnabled: this.features.hasEnabled('dots'),
