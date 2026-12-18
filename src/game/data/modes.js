@@ -6,7 +6,7 @@ export const GAME_MODES = Object.freeze({
     name: 'Classic',
     mapId: 'classic',
     enabledFeatures: ['dots'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.7 },
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.2 },
   }),
 
   fog: validateGameMode({
@@ -14,7 +14,7 @@ export const GAME_MODES = Object.freeze({
     name: 'Fog Maze',
     mapId: 'fog',
     enabledFeatures: ['dots'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.08 },
   }),
 
   chaotiles: validateGameMode({
@@ -22,7 +22,7 @@ export const GAME_MODES = Object.freeze({
     name: 'Chao Tiles',
     mapId: 'chaotiles',
     enabledFeatures: ['dots'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.08 },
   }),
 
   mix: validateGameMode({
@@ -30,7 +30,7 @@ export const GAME_MODES = Object.freeze({
     name: 'Map Mix',
     mapId: 'mix',
     enabledFeatures: ['dots'],
-    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.1 },
+    rules: { pointsPerDot: 10, randomGhostMoveChance: 0.08 },
   }),
 });
 
