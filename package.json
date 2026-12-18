@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
+    "benchmark": "node scripts/dsa-benchmark.mjs",
     "lint": "eslint ."
   },
   "dependencies": {
