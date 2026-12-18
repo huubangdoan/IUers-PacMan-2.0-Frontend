@@ -43,11 +43,11 @@ function ratioText(baseMs, targetMs, targetLabel) {
   return `Tương đương ${targetLabel}`;
 }
 
-function runBenchmarks() {
+export function runBenchmarks(scale = 1) {
   const rows = [];
 
   // 1. PriorityQueue (Min-Heap) vs Naive Array.sort
-  const pqSamples = 5_000;
+  const pqSamples = Math.max(100, Math.round(5_000 * scale));
   const priorities = Array.from({ length: pqSamples }, () => Math.floor(Math.random() * 1000));
 
   const pqEnqueueMs = measure(() => {
@@ -123,7 +123,7 @@ function runBenchmarks() {
   });
 
   // 2. Queue (head-pointer) vs Array.shift vs Stack
-  const qsSamples = 50_000;
+  const qsSamples = Math.max(500, Math.round(50_000 * scale));
   const queueMs = measure(() => {
     const q = new Queue();
     for (let i = 0; i < qsSamples; i += 1) q.enqueue(i);
@@ -165,7 +165,7 @@ function runBenchmarks() {
   });
 
   // 3. Ghost Movement Strategies on MAP_1 (21x21)
-  const ghostSamples = 10_000;
+  const ghostSamples = Math.max(100, Math.round(10_000 * scale));
   const ghost = { row: 1, col: 9, direction: 'left' };
   const player = { row: 10, col: 10 };
 
@@ -228,7 +228,7 @@ function runBenchmarks() {
   });
 
   // 4. Grid Scan & Set vs Array Lookup
-  const farthestSamples = 10_000;
+  const farthestSamples = Math.max(100, Math.round(10_000 * scale));
   const excluded = [
     { row: 1, col: 9 },
     { row: 1, col: 11 },
@@ -241,7 +241,7 @@ function runBenchmarks() {
     }
   });
 
-  const lookupSamples = 50_000;
+  const lookupSamples = Math.max(500, Math.round(50_000 * scale));
   const collectedKeys = Array.from({ length: 200 }, (_, i) => `${Math.floor(i / 20)}:${i % 20}`);
   const collectedSet = new Set(collectedKeys);
   const queryKeys = Array.from({ length: lookupSamples }, (_, i) => `${(i % 21)}:${(i * 7) % 21}`);
@@ -287,7 +287,7 @@ function runBenchmarks() {
   return rows;
 }
 
-function buildMarkdown(rows) {
+export function buildMarkdown(rows) {
   const tableRows = rows
     .map(
       (r) =>
@@ -337,17 +337,19 @@ ${tableRows}
 `;
 }
 
-const results = runBenchmarks();
-const markdown = buildMarkdown(results);
-writeFileSync(OUTPUT_PATH, markdown, 'utf8');
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const results = runBenchmarks();
+  const markdown = buildMarkdown(results);
+  writeFileSync(OUTPUT_PATH, markdown, 'utf8');
 
-console.log(`Đã xuất benchmark ra ${OUTPUT_PATH}`);
-console.table(
-  results.map((r) => ({
-    DSA: r.name,
-    Complexity: r.complexity,
-    Samples: r.samples,
-    Time: formatMs(r.timeMs),
-    Comparison: r.comparison,
-  })),
-);
+  console.log(`Đã xuất benchmark ra ${OUTPUT_PATH}`);
+  console.table(
+    results.map((r) => ({
+      DSA: r.name,
+      Complexity: r.complexity,
+      Samples: r.samples,
+      Time: formatMs(r.timeMs),
+      Comparison: r.comparison,
+    })),
+  );
+}
