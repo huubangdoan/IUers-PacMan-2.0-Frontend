@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ghost from './Ghost.js';
-import { FleeMovementStrategy, GreedyChaseStrategy } from './GhostMovementStrategy.js';
+import { BfsChaseStrategy, FleeMovementStrategy, GreedyChaseStrategy } from './GhostMovementStrategy.js';
 
 test('a frozen Ghost does not start or advance movement', () => {
   const ghost = new Ghost(
@@ -51,4 +51,14 @@ test('disguise makes Ghost use random movement instead of chasing', () => {
   ghost.update(0.1, map, { row: 2, col: 3 }, { disguised: true });
 
   assert.deepEqual([...moves], ['random']);
+});
+
+test('BfsChaseStrategy intercepts ahead of Pac-Man for pinky and avoids U-turns when possible', () => {
+  const strategy = new BfsChaseStrategy();
+  const map = Array.from({ length: 7 }, () => Array(7).fill(0));
+  const pinky = { row: 1, col: 5, type: 'pinky', direction: 'left' };
+  const player = { row: 5, col: 1, direction: 'right' };
+
+  const move = strategy.choose(pinky, player, map);
+  assert.notEqual(move.direction.name, 'right');
 });

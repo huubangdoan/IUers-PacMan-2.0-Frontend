@@ -5,6 +5,7 @@ export default class MovingEntity {
     this.speed = speed;
     this.direction = direction;
     this.movement = null;
+    this.overflowSeconds = 0;
   }
 
   getCell() {
@@ -34,9 +35,19 @@ export default class MovingEntity {
     this.movement.progress += deltaSeconds * this.speed;
     if (this.movement.progress < 1) return false;
 
+    // Carry sub-frame overshoot across tile boundaries so movement stays smooth.
+    this.overflowSeconds = this.speed > 0
+      ? Math.min((this.movement.progress - 1) / this.speed, 0.99 / this.speed)
+      : 0;
     this.row = this.movement.to.row;
     this.col = this.movement.to.col;
     this.movement = null;
     return true;
+  }
+
+  takeOverflowSeconds() {
+    const overflow = this.overflowSeconds;
+    this.overflowSeconds = 0;
+    return overflow;
   }
 }

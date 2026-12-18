@@ -54,8 +54,32 @@ export class FleeMovementStrategy extends GhostStrategy {
   }
 }
 
+const DIRECTION_VECTORS = {
+  up: { row: -1, col: 0 },
+  down: { row: 1, col: 0 },
+  left: { row: 0, col: -1 },
+  right: { row: 0, col: 1 },
+};
+
+function getInterceptTarget(ghost, player, map) {
+  const distance = Math.abs(ghost.row - player.row) + Math.abs(ghost.col - player.col);
+  const lookAhead = ghost.type === 'pinky' && distance > 4 ? 4
+    : ghost.type === 'inky' && distance > 3 ? 2
+    : 0;
+  const vector = lookAhead > 0 ? DIRECTION_VECTORS[player.direction] : null;
+  if (!vector) return { row: player.row, col: player.col };
+
+  let target = { row: player.row, col: player.col };
+  for (let step = 0; step < lookAhead; step += 1) {
+    const next = { row: target.row + vector.row, col: target.col + vector.col };
+    if (!isOpenTile(map, next.row, next.col)) break;
+    target = next;
+  }
+  return target;
+}
+
 export class BfsChaseStrategy extends GhostStrategy {
-  choose(ghost, player, map) {
+  findFirstStep(ghost, goal, map, avoidReverse = true) {
     const keyOf = (cell) => `${cell.row}:${cell.col}`;
     const start = { row: ghost.row, col: ghost.col };
 
@@ -67,16 +91,18 @@ export class BfsChaseStrategy extends GhostStrategy {
     while (!queue.isEmpty()) {
       const cell = queue.dequeue();
 
-      // Tới Pac-Man rồi: trả về bước đầu tiên của con đường
-      if (cell.row === player.row && cell.col === player.col) {
+      // Tới mục tiêu rồi: trả về bước đầu tiên của con đường
+      if (cell.row === goal.row && cell.col === goal.col) {
         return firstStep.get(keyOf(cell)) ?? null;
       }
 
+      const isStart = cell.row === start.row && cell.col === start.col;
       CARDINAL_DIRECTIONS.forEach((direction) => {
+        if (isStart && avoidReverse && direction.name === OPPOSITE_DIRECTION[ghost.direction]) return;
         const target = getNeighbor(cell, direction);
         const key = keyOf(target);
-        const isPlayerCell = target.row === player.row && target.col === player.col;
-        if (visited.has(key) || !(isOpenTile(map, target.row, target.col) || isPlayerCell)) return;
+        const isGoalCell = target.row === goal.row && target.col === goal.col;
+        if (visited.has(key) || !(isOpenTile(map, target.row, target.col) || isGoalCell)) return;
 
         visited.add(key);
         // Nếu cell là ô xuất phát thì bước đầu là hướng này,
@@ -85,7 +111,16 @@ export class BfsChaseStrategy extends GhostStrategy {
         queue.enqueue(target);
       });
     }
-    return null;   // không có đường tới Pac-Man
+    return null;
+  }
+
+  choose(ghost, player, map) {
+    const goal = getInterceptTarget(ghost, player, map);
+    return this.findFirstStep(ghost, goal, map, true)
+      ?? ((goal.row !== player.row || goal.col !== player.col)
+        ? this.findFirstStep(ghost, player, map, true)
+        : null)
+      ?? this.findFirstStep(ghost, player, map, false);
   }
 }
 export class WeightedGhostStrategy {

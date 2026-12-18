@@ -162,8 +162,11 @@ console.log('[SKIN DEBUG]', {
   startNextPlayerMove(continueCurrent = false) {
     if (this.pendingServerEvent || this.stateMachine.state.name !== 'playing' || this.player.movement) return false;
 
-    const buffered = this.player.takePendingDirection();
-    if (buffered && this.tryStartPlayerMove(buffered)) return true;
+    const buffered = this.player.getPendingDirection();
+    if (buffered && this.tryStartPlayerMove(buffered)) {
+      this.player.clearPendingDirection();
+      return true;
+    }
     if (!continueCurrent) return false;
 
     const currentDirection = this.getDirectionByName(this.player.direction);
@@ -234,6 +237,7 @@ console.log('[SKIN DEBUG]', {
     if (!this.player.movement) this.startNextPlayerMove();
     if (!this.player.movement || !this.player.advance(deltaSeconds)) return;
 
+    const overflowSeconds = this.player.takeOverflowSeconds();
     const currentCell = this.player.getCell();
     
     this.features.onPlayerEnterCell(this, currentCell);
@@ -244,7 +248,9 @@ this.finish();
 return;
 }
     this.handleSpecialTiles(currentCell);
-    this.startNextPlayerMove(true);
+    if (this.startNextPlayerMove(true) && overflowSeconds > 0) {
+      this.player.advance(overflowSeconds);
+    }
   }
 
   handleSpecialTiles(cell) {
@@ -278,7 +284,8 @@ return;
   updateGhosts(deltaSeconds) {
     const frozen = this.activeFruitTypes.has('watermelon');
     if (frozen) return;
-    this.ghosts.forEach((ghost) => ghost.update(deltaSeconds, this.map, this.player.getCell(), {
+    const targetPlayer = { ...this.player.getCell(), direction: this.player.direction };
+    this.ghosts.forEach((ghost) => ghost.update(deltaSeconds, this.map, targetPlayer, {
       disguised: this.activeFruitTypes.has('kiwi'),
       repel: this.activeFruitTypes.has('dragonfruit'),
     }));
