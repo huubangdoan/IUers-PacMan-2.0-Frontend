@@ -286,6 +286,7 @@ export default function GachaPage({
   const [view, setView] = useState(initialView);
   const [loaded, setLoaded] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
+  const [skinFilter, setSkinFilter] = useState('all');
   const [insufficientPoints, setInsufficientPoints] = useState('');
 
   const pendingKey = useRef(null);
@@ -338,6 +339,19 @@ export default function GachaPage({
     () => (loaded ? catalog : previewCatalog),
     [loaded, catalog]
   );
+
+  const ownedCount = useMemo(
+    () => (loaded ? displayCatalog.filter((skin) => inventory?.ownedIds.has(String(skin.id))).length : 0),
+    [loaded, displayCatalog, inventory]
+  );
+
+  const filteredCatalog = useMemo(() => {
+    if (skinFilter === 'all') return displayCatalog;
+    if (skinFilter === 'owned') {
+      return loaded ? displayCatalog.filter((skin) => inventory?.ownedIds.has(String(skin.id))) : [];
+    }
+    return displayCatalog.filter((skin) => String(skin.rarity || '').toLowerCase() === skinFilter);
+  }, [displayCatalog, skinFilter, loaded, inventory]);
 
   const money = safeNumber(inventory?.balance);
   const activeEpicPreview = epicPreviewCatalog[previewIndex];
@@ -561,54 +575,81 @@ export default function GachaPage({
               >
                 {activeEpicPreview ? (
                   <div
-                    className="gacha-epic-preview__slide"
+                    className="gacha-epic-preview__card"
                     role="group"
                     aria-roledescription="slide"
                     aria-label={`Slide ${previewIndex + 1} of ${epicPreviewCatalog.length}`}
                     aria-live="polite"
                   >
-                    <button
-                      type="button"
-                      className="gacha-epic-preview__arrow gacha-epic-preview__arrow--previous"
-                      aria-label="Previous epic skin"
-                      disabled={epicPreviewCatalog.length < 2}
-                      onClick={() =>
-                        setPreviewIndex((index) =>
-                          cyclePreviewIndex(
-                            index,
-                            -1,
-                            epicPreviewCatalog.length
-                          )
-                        )
-                      }
-                    >
-                      <span aria-hidden="true">‹</span>
-                    </button>
+                    <div className="gacha-epic-preview__header">
+                      <span className="gacha-epic-preview__badge">EPIC SKIN</span>
+                      <span className="gacha-epic-preview__counter">
+                        {previewIndex + 1} / {epicPreviewCatalog.length}
+                      </span>
+                    </div>
 
-                    <img
-                      key={activeEpicPreview.id}
-                      className="gacha-epic-preview__image"
-                      src={imageFor(activeEpicPreview)}
-                      alt={`${activeEpicPreview.name.replace(/\s*PacMan$/i, '')} skin`}
-                    />
-
-                    <button
-                      type="button"
-                      className="gacha-epic-preview__arrow gacha-epic-preview__arrow--next"
-                      aria-label="Next epic skin"
-                      disabled={epicPreviewCatalog.length < 2}
-                      onClick={() =>
-                        setPreviewIndex((index) =>
-                          cyclePreviewIndex(
-                            index,
-                            1,
-                            epicPreviewCatalog.length
+                    <div className="gacha-epic-preview__slide">
+                      <button
+                        type="button"
+                        className="gacha-epic-preview__arrow gacha-epic-preview__arrow--previous"
+                        aria-label="Previous epic skin"
+                        disabled={epicPreviewCatalog.length < 2}
+                        onClick={() =>
+                          setPreviewIndex((index) =>
+                            cyclePreviewIndex(
+                              index,
+                              -1,
+                              epicPreviewCatalog.length
+                            )
                           )
-                        )
-                      }
-                    >
-                      <span aria-hidden="true">›</span>
-                    </button>
+                        }
+                      >
+                        <span aria-hidden="true">‹</span>
+                      </button>
+
+                      <img
+                        key={activeEpicPreview.id}
+                        className="gacha-epic-preview__image"
+                        src={imageFor(activeEpicPreview)}
+                        alt={`${activeEpicPreview.name.replace(/\s*PacMan$/i, '')} skin`}
+                      />
+
+                      <button
+                        type="button"
+                        className="gacha-epic-preview__arrow gacha-epic-preview__arrow--next"
+                        aria-label="Next epic skin"
+                        disabled={epicPreviewCatalog.length < 2}
+                        onClick={() =>
+                          setPreviewIndex((index) =>
+                            cyclePreviewIndex(
+                              index,
+                              1,
+                              epicPreviewCatalog.length
+                            )
+                          )
+                        }
+                      >
+                        <span aria-hidden="true">›</span>
+                      </button>
+                    </div>
+
+                    <h2 className="gacha-epic-preview__name">
+                      {activeEpicPreview.name.replace(/\s*PacMan$/i, '')}
+                    </h2>
+
+                    {epicPreviewCatalog.length > 1 && (
+                      <div className="gacha-epic-preview__dots" aria-hidden="true">
+                        {epicPreviewCatalog.map((item, idx) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            tabIndex={-1}
+                            className={`gacha-epic-preview__dot${idx === previewIndex ? ' is-active' : ''}`}
+                            onClick={() => setPreviewIndex(idx)}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p role="status">
@@ -647,7 +688,7 @@ export default function GachaPage({
 
                     return (
                       <article
-                        className="gacha-result-card"
+                        className={`gacha-result-card rarity-${rarity.toLowerCase()}`}
                         key={`${skin.id ?? skin.skinId ?? name}-${index}`}
                       >
                         <div className="gacha-result-sprite">
@@ -703,10 +744,38 @@ export default function GachaPage({
           {/* MY SKINS SCREEN */}
           {view === 'skins' && (
             <main className="gacha-stage gacha-stage--skins">
-              <h1 className="gacha-title">MY SKINS</h1>
+              <div className="gacha-skins-header">
+                <h1 className="gacha-title">MY SKINS</h1>
+                {loaded && (
+                  <p className="gacha-skins-summary">
+                    Đã sở hữu: <strong>{ownedCount}</strong> / {displayCatalog.length}
+                  </p>
+                )}
+              </div>
+
+              <div className="gacha-skins-filters" role="tablist" aria-label="Lọc skin">
+                {[
+                  { id: 'all', label: 'Tất cả' },
+                  ...(loaded ? [{ id: 'owned', label: `Đã sở hữu (${ownedCount})` }] : []),
+                  { id: 'common', label: 'Common' },
+                  { id: 'rare', label: 'Rare' },
+                  { id: 'epic', label: 'Epic' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={skinFilter === tab.id}
+                    className={`gacha-filter-pill${skinFilter === tab.id ? ' is-active' : ''}`}
+                    onClick={() => setSkinFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
 
               <div className="gacha-grid">
-                {displayCatalog.map((skin, index) => {
+                {filteredCatalog.map((skin, index) => {
                   const owned =
                     loaded &&
                     inventory?.ownedIds.has(String(skin.id));
@@ -716,6 +785,7 @@ export default function GachaPage({
                     String(inventory?.selectedSkinId) ===
                       String(skin.id);
 
+                  const locked = loaded && !owned;
                   const image = imageFor(skin);
 
                   const rarity = String(
@@ -724,7 +794,7 @@ export default function GachaPage({
 
                   return (
                     <article
-                      className={`gacha-skin-card rarity-${rarity}`}
+                      className={`gacha-skin-card rarity-${rarity}${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
                       key={`${skin.id}-${index}`}
                     >
                       <div className="gacha-card-top">
@@ -732,16 +802,20 @@ export default function GachaPage({
                           {rarity}
                         </span>
 
-                        {selected && (
+                        {selected ? (
                           <span className="gacha-equipped">
                             ĐANG DÙNG
                           </span>
-                        )}
+                        ) : owned ? (
+                          <span className="gacha-owned-badge">
+                            SỞ HỮU
+                          </span>
+                        ) : null}
                       </div>
 
                       <div className="gacha-sprite-wrap">
                         {image ? (
-                          <img src={image} alt="" />
+                          <img src={image} alt={skin.name || skin.skinName || ''} />
                         ) : (
                           <span aria-hidden="true">?</span>
                         )}
@@ -753,7 +827,7 @@ export default function GachaPage({
                           String(skin.id)}
                       </h2>
 
-                      {loaded && owned && (
+                      {loaded && owned ? (
                         <UiverseButton
                           type="button"
                           className="gacha-equip-button"
@@ -766,16 +840,28 @@ export default function GachaPage({
                               ? 'Đang dùng'
                               : 'Trang bị'}
                         </UiverseButton>
-                      )}
+                      ) : loaded ? (
+                        <div className="gacha-locked-label">Chưa sở hữu</div>
+                      ) : null}
                     </article>
                   );
                 })}
               </div>
 
-              {loaded && displayCatalog.length === 0 && (
-                <p>Backend chưa trả về skin nào.</p>
+              {filteredCatalog.length === 0 && (
+                <p className="gacha-skins-empty">
+                  {loaded && displayCatalog.length === 0
+                    ? 'Backend chưa trả về skin nào.'
+                    : 'Không có skin nào trong mục này.'}
+                </p>
               )}
             </main>
+          )}
+
+          {error && (
+            <p className="gacha-feedback gacha-feedback--error" role="alert">
+              {error}
+            </p>
           )}
 
         </div>
