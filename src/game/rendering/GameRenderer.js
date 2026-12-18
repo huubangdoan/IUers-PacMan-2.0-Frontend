@@ -1,5 +1,13 @@
 import { normalizeVisibleFruits } from '../fruitCatalog.js';
 
+const FRUIT_AURA_COLORS = {
+  apple: '#f87171',
+  chilli: '#fb923c',
+  watermelon: '#38bdf8',
+  kiwi: '#a3e635',
+  dragonfruit: '#e879f9',
+};
+
 export default class GameRenderer {
   constructor(canvas, map, tileSize) {
     this.canvas = canvas;
@@ -162,15 +170,24 @@ export default class GameRenderer {
     });
     this.drawPickupEffects(timestamp);
 
+    const ghostsEdible = activeFruitTypes.has('apple');
+    const ghostsFrozen = activeFruitTypes.has('watermelon');
     ghosts.forEach((ghost) => {
-      const sprite = sprites[`ghosts/${ghost.type}.webp`];
+      const sprite = (ghostsEdible && sprites['ghosts/blue_ghost.webp'])
+        || sprites[`ghosts/${ghost.type}.webp`];
       const position = ghost.getRenderPosition();
+      const x = position.col * tileSize;
+      const y = position.row * tileSize;
       if (sprite) {
-        context.drawImage(sprite, position.col * tileSize, position.row * tileSize, tileSize, tileSize);
+        context.drawImage(sprite, x, y, tileSize, tileSize);
+      }
+      if (ghostsFrozen) {
+        this.drawFrozenGhostOverlay(x, y, timestamp);
       }
     });
 
     const position = pacman.getRenderPosition();
+    this.drawPacmanAura(position, activeFruitTypes, timestamp);
     const frame = 1 + (Math.floor(timestamp / 120) % 3);
     const sprite = activeFruitTypes.has('kiwi')
       ? sprites['ghosts/blinky.webp']
@@ -200,6 +217,47 @@ export default class GameRenderer {
       context.restore();
     }
     if (this.fog) this.drawFog(position);
+  }
+
+  drawFrozenGhostOverlay(x, y, timestamp = 0) {
+    const { context, tileSize } = this;
+    const pulse = (Math.sin(timestamp / 220) + 1) / 2;
+    const pad = 2;
+    context.save();
+    context.fillStyle = `rgba(125, 211, 252, ${0.35 + pulse * 0.15})`;
+    context.fillRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
+    context.strokeStyle = '#e0f2fe';
+    context.lineWidth = 2;
+    context.strokeRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
+    context.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    context.fillRect(x + pad + 3, y + pad + 3, 5, 2);
+    context.fillRect(x + pad + 3, y + pad + 3, 2, 5);
+    context.restore();
+  }
+
+  drawPacmanAura(position, activeFruitTypes, timestamp = 0) {
+    if (!activeFruitTypes || activeFruitTypes.size === 0) return;
+    const { context, tileSize } = this;
+    const centerX = (position.col + 0.5) * tileSize;
+    const centerY = (position.row + 0.5) * tileSize;
+    const pulse = (Math.sin(timestamp / 180) + 1) / 2;
+
+    let index = 0;
+    for (const fruitType of activeFruitTypes) {
+      const color = FRUIT_AURA_COLORS[fruitType] ?? '#facc15';
+      const radius = tileSize * (0.52 + pulse * 0.08 + index * 0.08);
+      context.save();
+      context.globalAlpha = 0.65 + pulse * 0.25;
+      context.strokeStyle = color;
+      context.lineWidth = 2.5;
+      context.shadowColor = color;
+      context.shadowBlur = 10;
+      context.beginPath();
+      context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      context.stroke();
+      context.restore();
+      index += 1;
+    }
   }
 
   drawPickupEffects(timestamp) {
