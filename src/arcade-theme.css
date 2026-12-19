@@ -477,7 +477,7 @@ button:not(.uiverse-button):not(.game-menu-image-button):not(.map-select-image-b
   border: 0;
   border-radius: 16px;
   box-shadow: none;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 .game-message {

@@ -33,19 +33,29 @@ export default class GameRenderer {
 
   initialize(sprites, collected = new Set(), { dotsEnabled = true, fog = null } = {}) {
     const { map, tileSize, backgroundContext } = this;
+    backgroundContext.clearRect(0, 0, this.backgroundCanvas.width, this.backgroundCanvas.height);
+
     const background = sprites['Menu Graphics/backGround1.webp']
   ?? sprites['Menu Graphics/backGround1.png']
   ?? sprites['other/Background.webp'];
     if (background) {
       backgroundContext.drawImage(background, 0, 0, this.canvas.width, this.canvas.height);
+    } else {
+      backgroundContext.fillStyle = '#050816';
+      backgroundContext.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
     const wall = sprites['Menu Graphics/gachmap1.webp'];
     for (let row = 0; row < map.length; row += 1) {
       for (let col = 0; col < map[row].length; col += 1) {
         const tile = map[row][col];
-        if ((tile === 1 || tile === 2) && wall) {
-          backgroundContext.drawImage(wall, col * tileSize, row * tileSize, tileSize, tileSize);
+        if (tile === 1 || tile === 2) {
+          if (wall) {
+            backgroundContext.drawImage(wall, col * tileSize, row * tileSize, tileSize, tileSize);
+          } else {
+            backgroundContext.fillStyle = tile === 2 ? '#1e3a8a' : '#2563eb';
+            backgroundContext.fillRect(col * tileSize, row * tileSize, tileSize, tileSize);
+          }
         }
       }
     }
@@ -68,7 +78,7 @@ export default class GameRenderer {
   for (let row = 0; row < map.length; row += 1) {
     for (let col = 0; col < map[row].length; col += 1) {
       const tile = map[row][col];
-      if ((tile === 0 || tile >= 7) && !collected.has(`${row}:${col}`)) {
+      if (tile === 0 && !collected.has(`${row}:${col}`)) {
         const cx = col * tileSize + tileSize / 2;
         const cy = row * tileSize + tileSize / 2;
         dotsContext.fillRect(cx - half, cy - half, half * 2, half * 2);
@@ -191,7 +201,9 @@ export default class GameRenderer {
     const frame = 1 + (Math.floor(timestamp / 120) % 3);
     const sprite = activeFruitTypes.has('kiwi')
       ? sprites['ghosts/blinky.webp']
-      : sprites[`${pacman.direction}/${frame}.webp`];
+      : (sprites[`${pacman.direction}/${frame}.webp`]
+        ?? sprites[`${pacman.direction}/1.webp`]
+        ?? sprites['right/1.webp']);
     if (sprite) {
       context.drawImage(sprite, position.col * tileSize, position.row * tileSize, tileSize, tileSize);
     }

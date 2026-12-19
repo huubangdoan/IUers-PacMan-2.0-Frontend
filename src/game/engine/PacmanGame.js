@@ -116,18 +116,14 @@ export default class PacmanGame {
       }),
     ];
 
+    this.connect();
+
     try {
       const [sprites, fruitSprites] = await Promise.all([
         loadSprites(this.playerSkinId),
         loadFruitSprites(),
       ]);
       this.sprites = { ...sprites, ...fruitSprites };
-
-console.log('[SKIN DEBUG]', {
-  map: this.gameMode.id,
-  selectedSkinId: this.playerSkinId,
-  pacmanSprite: this.sprites['right/1.webp']?.src,
-});
 
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
@@ -136,7 +132,6 @@ console.log('[SKIN DEBUG]', {
       });
       this.features.initialize(this);
       this.basePlayerSpeed = this.player.speed;
-      this.connect();
       this.frame = this.frame.bind(this);
       this.animationFrame = window.requestAnimationFrame(this.frame);
     } catch (error) {
@@ -437,7 +432,7 @@ return;
     this.acceptFruitSnapshot(message);
     if (!Number.isInteger(message.sequence)) return;
 
-    if (message.event === this.pendingServerEvent) {
+    if (this.pendingServerEvent && message.event === this.pendingServerEvent) {
       this.pendingServerEvent = null;
       this.sequence = message.sequence;
       this.lastAcknowledgedSequence = Math.max(this.lastAcknowledgedSequence, message.sequence);

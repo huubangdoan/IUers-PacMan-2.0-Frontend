@@ -4,7 +4,7 @@ import { getSkinSpriteMap } from '../skinSprites';
 const files = import.meta.glob(
   [
     '../../assets/Default Skin/**/*.{png,jpg,jpeg,gif,webp}',
-    '../../assets/Menu Graphics/*.{png,jpg,jpeg,gif,webp}',
+    '../../assets/Menu Graphics/{backGround1,gachmap1}.{png,jpg,jpeg,gif,webp}',
     '../../assets/Chao Tiles/*.{png,jpg,jpeg,gif,webp}',
   ],
   { eager: true, import: 'default' }
@@ -15,6 +15,8 @@ const skinFiles = import.meta.glob(
   { eager: true, import: 'default' }
 );
 
+const imageCache = new Map();
+
 export function hasSkinSpritePack(skinId) {
   return Object.keys(
     getSkinSpriteMap(skinFiles, skinId)
@@ -22,15 +24,29 @@ export function hasSkinSpritePack(skinId) {
 }
 
 function load(src) {
-  return new Promise((resolve, reject) => {
+  const cached = imageCache.get(src);
+  if (cached) return cached;
+
+  const promise = new Promise((resolve, reject) => {
     const img = new Image();
 
-    img.onload = () => resolve(img);
-    img.onerror = () =>
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(() => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
+    img.onerror = () => {
+      imageCache.delete(src);
       reject(new Error(`Cannot load sprite: ${src}`));
+    };
 
     img.src = src;
   });
+
+  imageCache.set(src, promise);
+  return promise;
 }
 
 async function loadSpriteEntries(entries) {

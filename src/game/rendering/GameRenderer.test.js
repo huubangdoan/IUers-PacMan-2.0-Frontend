@@ -186,3 +186,43 @@ test('draws frozen ice skin on ghosts during watermelon and aura rings on pacman
     globalThis.document = originalDocument;
   }
 });
+
+test('draws dots only on tile 0 (not special tiles) and falls back to direction/1.webp when frame is missing', () => {
+  const dotRects = [];
+  const drawnImages = [];
+  const context = {
+    fillStyle: '',
+    save() {},
+    restore() {},
+    clearRect() {},
+    drawImage(image) { drawnImages.push(image); },
+    beginPath() {},
+    arc() {},
+    stroke() {},
+    fillRect(x, y, w, h) { dotRects.push({ x, y, w, h }); },
+    strokeRect() {},
+  };
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({ getContext: () => context }),
+  };
+
+  try {
+    const renderer = new GameRenderer({ getContext: () => context }, [[0, 7, 1]], 32);
+    renderer.initialize({}, new Set());
+    // 1 background fallback + 1 wall fallback + 1 dot on tile 0 (none on tile 7 or 1)
+    assert.equal(dotRects.length, 3);
+
+    const fallbackSprite = { id: 'up-1' };
+    renderer.draw({
+      sprites: { 'up/1.webp': fallbackSprite },
+      pacman: { direction: 'up', getRenderPosition: () => ({ row: 0, col: 0 }) },
+      ghosts: [],
+      timestamp: 240, // frame 3 -> missing, should fall back to up/1.webp
+      activeFruitTypes: new Set(),
+    });
+    assert.equal(drawnImages.includes(fallbackSprite), true);
+  } finally {
+    globalThis.document = originalDocument;
+  }
+});
