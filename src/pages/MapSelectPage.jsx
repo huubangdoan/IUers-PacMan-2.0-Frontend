@@ -1,4 +1,7 @@
 
+import { useEffect } from 'react';
+import { loadSprites } from '../game/assets/sprites';
+import { loadFruitSprites } from '../game/fruitSprites';
 import { GAME_MODES } from '../game/data/modes';
 import './MapSelectPage.css';
 
@@ -20,6 +23,11 @@ function MapSelectPage({
   onSelectMode,
   setCurrentPage,
 }) {
+  useEffect(() => {
+    loadSprites().catch(() => {});
+    loadFruitSprites().catch(() => {});
+  }, []);
+
   const handleSelect = (modeId) => {
     if (!GAME_MODES[modeId]) return;
 

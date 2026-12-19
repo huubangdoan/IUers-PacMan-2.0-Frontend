@@ -141,6 +141,18 @@ export default class PacmanGame {
     }
   }
 
+  async setPlayerSkin(skinId) {
+    if (this.disposed || skinId === this.playerSkinId) return;
+    this.playerSkinId = skinId;
+    if (!this.sprites) return;
+    try {
+      const sprites = await loadSprites(skinId);
+      if (!this.disposed) this.sprites = { ...this.sprites, ...sprites };
+    } catch {
+      // Keep existing sprites if skin reload fails.
+    }
+  }
+
   connect() {
     const token = localStorage.getItem('token');
     if (!token) {

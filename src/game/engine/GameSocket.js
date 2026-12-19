@@ -18,25 +18,43 @@ export default class GameSocket {
     this.listeners.get(eventName)?.forEach((listener) => listener(value));
   }
 
-  connect(token, { mapId = 'classic', modeId = 'classic' } = {}) {
-    this.socket = new WebSocket(this.url);
-    this.socket.addEventListener('open', () => {
-      this.socket.send(JSON.stringify({ type: 'AUTH', token, mapId, modeId }));
+  connect(token, { mapId = 'classic', modeId = 'classic' } = {}, retriesLeft = 1) {
+    this.closed = false;
+    clearTimeout(this.retryTimer);
+    const socket = new WebSocket(this.url);
+    this.socket = socket;
+    let opened = false;
+
+    socket.addEventListener('open', () => {
+      if (this.closed || this.socket !== socket) {
+        socket.close();
+        return;
+      }
+      opened = true;
+      socket.send(JSON.stringify({ type: 'AUTH', token, mapId, modeId }));
+      this.batcher.start();
     });
-    this.batcher.start(); // <-- chỗ bị thiếu
-    this.socket.addEventListener('message', (event) => {
+    socket.addEventListener('message', (event) => {
+      if (this.closed || this.socket !== socket) return;
       try {
         this.emit('message', JSON.parse(event.data));
       } catch {
         this.emit('error', new Error('Máy chủ gửi dữ liệu không hợp lệ.'));
       }
     });
-    this.socket.addEventListener('error', () => {
+    socket.addEventListener('error', () => {
+      if (this.closed || this.socket !== socket) return;
+      if (!opened && retriesLeft > 0) {
+        this.retryTimer = setTimeout(() => {
+          if (!this.closed) this.connect(token, { mapId, modeId }, retriesLeft - 1);
+        }, 300);
+        return;
+      }
       this.emit('error', new Error('Không kết nối được backend game.'));
     });
-    this.socket.addEventListener('close', () => {
-      this.batcher.stop();
-      this.emit('close');
+    socket.addEventListener('close', () => {
+      if (this.socket === socket) this.batcher.stop();
+      if (!this.closed && (opened || retriesLeft <= 0)) this.emit('close');
     });
   }
 // Không gửi ngay nữa, chỉ bỏ vào hàng đợi
@@ -61,8 +79,12 @@ export default class GameSocket {
   }
 
   close() {
+    this.closed = true;
+    clearTimeout(this.retryTimer);
     this.batcher.stop();
-    this.socket?.close();
+    if (this.socket && this.socket.readyState !== WebSocket.CONNECTING) {
+      this.socket.close();
+    }
     this.listeners.clear();
   }
 }

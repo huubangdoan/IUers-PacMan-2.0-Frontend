@@ -37,6 +37,7 @@ function GameCanvas({
   const gameOverRef = useRef(null);
   const onBackRef = useRef(onBack);
   const onSkinSelectedRef = useRef(onSkinSelected);
+  const selectedSkinIdRef = useRef(selectedSkinId);
   const pendingBackRef = useRef(false);
   const [connection, setConnection] = useState('Đang kết nối máy chủ…');
   const [isConnected, setIsConnected] = useState(false);
@@ -58,6 +59,7 @@ const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
 
   onBackRef.current = onBack;
   onSkinSelectedRef.current = onSkinSelected;
+  selectedSkinIdRef.current = selectedSkinId;
 
   // MỚI: đếm giờ khi đang chơi, dừng khi có kết quả
   useEffect(() => {
@@ -148,7 +150,7 @@ const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
       socketUrl: getWebSocketUrl(),
       mapDefinition,
       gameMode,
-      playerSkinId: selectedSkinId,
+      playerSkinId: selectedSkinIdRef.current,
       onConnection: setConnection,
       onConnected: setIsConnected,
       onScore: setScore,
@@ -177,7 +179,11 @@ const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
       game.stop();
       gameRef.current = null;
     };
-  }, [tileSize, mapDefinition, gameMode, selectedSkinId, attempt]);
+  }, [tileSize, mapDefinition, gameMode, attempt]);
+
+  useEffect(() => {
+    gameRef.current?.setPlayerSkin(selectedSkinId);
+  }, [selectedSkinId]);
 
   return (
     <section className="game-shell" aria-label="Trò chơi IUers Pacman">
