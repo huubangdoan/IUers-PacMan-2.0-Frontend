@@ -76,6 +76,7 @@ export default class PacmanGame {
     this.randomEvent = null;
     this.randomEventTimer = null;
     this.activeFruitTypes = new Set();
+    this.durianShield = false;
     this.serverOffsetMs = 0;
     this.collected = new Set();
     this.score = 0;
@@ -210,13 +211,17 @@ export default class PacmanGame {
 
     const wallPassTimeLeft = Math.max(0, this.wallPassEndTime - Date.now());
 
+    const activeFruitTypes = this.durianShield
+      ? new Set([...this.activeFruitTypes, 'durian'])
+      : this.activeFruitTypes;
+
     this.renderer.draw({
       sprites: this.sprites,
       pacman: this.player,
       ghosts: this.ghosts,
       timestamp,
       fruits: this.fruits,
-      activeFruitTypes: this.activeFruitTypes,
+      activeFruitTypes,
       wallPassTimeLeft,
       randomEventFlash: isRandomEventActive(
         this.randomEvent,
@@ -332,14 +337,8 @@ return;
     if (visibleFruit) this.renderer.showFruitPickup(visibleFruit);
     this.onFruitCollected?.(confirmedPickup);
     if (confirmedPickup.fruitType === 'durian') {
-      const playerPosition = this.player.getRenderPosition();
-      const ghost = this.ghosts.reduce((nearest, current) => {
-        const position = current.getRenderPosition();
-        const distance = Math.hypot(position.row - playerPosition.row, position.col - playerPosition.col);
-        return !nearest || distance < nearest.distance ? { ghost: current, distance } : nearest;
-      }, null)?.ghost;
-      if (ghost) this.teleportGhostAway(ghost);
-      this.onMessage?.('Durian đã đẩy Ghost ra xa!');
+      this.durianShield = true;
+      this.onMessage?.('Durian: tạo 1 khiên gai chặn Ghost (1 lần, không cộng dồn).');
       return;
     }
     const labels = {
@@ -408,6 +407,7 @@ return;
 
   acceptReady(message) {
     this.fruits = [];
+    this.durianShield = false;
     this.onFruitEffects?.([]);
     this.acceptFruitSnapshot(message);
     this.player.correctPosition(message.row, message.col);
@@ -556,6 +556,14 @@ return;
   this.sendServerEvent('LIFE_LOST', { cause });
 }
 
+  respawnGhost(ghost) {
+    const spawn = this.mapDefinition.spawns.ghosts.find((item) => item.type === ghost.type);
+    if (!spawn) return;
+    ghost.row = spawn.row;
+    ghost.col = spawn.col;
+    ghost.movement = null;
+  }
+
   // MỚI: va chạm ghost
   checkGhostCollision() {
     if (this.pendingServerEvent || Date.now() < this.invulnerableUntil
@@ -568,13 +576,14 @@ return;
     });
     if (!hitGhost) return;
     if (this.activeFruitTypes.has('apple')) {
-      const spawn = this.mapDefinition.spawns.ghosts.find((item) => item.type === hitGhost.type);
-      if (spawn) {
-        hitGhost.row = spawn.row;
-        hitGhost.col = spawn.col;
-        hitGhost.movement = null;
-      }
+      this.respawnGhost(hitGhost);
       this.onMessage?.('Bạn đã ăn được Ghost nhờ Apple!');
+      return;
+    }
+    if (this.durianShield) {
+      this.durianShield = false;
+      this.respawnGhost(hitGhost);
+      this.onMessage?.('Khiên gai Durian đã tiêu diệt Ghost!');
       return;
     }
     if (this.activeFruitTypes.has('dragonfruit')) {

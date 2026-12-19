@@ -4,6 +4,7 @@ const FRUIT_AURA_COLORS = {
   apple: '#f87171',
   chilli: '#fb923c',
   watermelon: '#38bdf8',
+  durian: '#84cc16',
   kiwi: '#a3e635',
   dragonfruit: '#e879f9',
 };
