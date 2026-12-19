@@ -3,7 +3,7 @@ import GameCanvas from '../components/game/GameCanvas';
 import { useState } from 'react';
 import GameEndScreen from '../components/game/GameEndScreen';
 
-function GamePage({ onBack, gameMode = DEFAULT_GAME_MODE, selectedSkinId }) {
+function GamePage({ onBack, gameMode = DEFAULT_GAME_MODE, selectedSkinId, onSkinSelected }) {
   const [previewEnd, setPreviewEnd] = useState(null);
 
   const handleRetryPreview = () => {
@@ -21,6 +21,7 @@ function GamePage({ onBack, gameMode = DEFAULT_GAME_MODE, selectedSkinId }) {
         onBack={onBack}
         gameMode={gameMode}
         selectedSkinId={selectedSkinId}
+        onSkinSelected={onSkinSelected}
       />
       {/* Chỉ dùng để test UI trong môi trường development */}
       {import.meta.env.DEV && (

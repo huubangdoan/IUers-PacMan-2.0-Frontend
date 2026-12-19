@@ -11,7 +11,7 @@ import Home from './pages/Home';
 import LoginPage from './pages/LoginPage';
 import MapSelectPage from './pages/MapSelectPage';
 import RegisterPage from './pages/RegisterPage';
-import { getSkinInventory } from './services/gachaApi';
+import { extractSelectedSkinId, getSkinInventory } from './services/gachaApi';
 import { logoutApi } from './services/api';
 import Stack from './utils/Stack';
 
@@ -43,27 +43,29 @@ function App() {
   const [selectedSkinId, setSelectedSkinId] = useState(null);
   const [logoutWarning, setLogoutWarning] = useState('');
   const historyRef = useRef(new Stack());
+  const lastSyncedTokenRef = useRef(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    if (!token) {
-      setAuthStatus('unauthenticated');
+    if (!token || authStatus === 'unauthenticated') {
+      lastSyncedTokenRef.current = null;
+      setSelectedSkinId(null);
+      if (!token && authStatus !== 'unauthenticated') setAuthStatus('unauthenticated');
       return undefined;
     }
+    if (lastSyncedTokenRef.current === token) return undefined;
 
     let active = true;
     getSkinInventory()
       .then((inventory) => {
         if (active && localStorage.getItem('token') === token) {
-          const data = inventory?.data && !Array.isArray(inventory.data)
-            ? inventory.data
-            : inventory;
-          setSelectedSkinId(data?.selectedSkinId ?? data?.selectedSkin?.id ?? null);
+          lastSyncedTokenRef.current = token;
+          setSelectedSkinId(extractSelectedSkinId(inventory));
           setAuthStatus('authenticated');
         }
       })
       .catch(() => {
-        if (active && localStorage.getItem('token') === token) {
+        if (active && localStorage.getItem('token') === token && authStatus === 'checking') {
           setAuthStatus('unauthenticated');
         }
       });
@@ -71,7 +73,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authStatus]);
 
   const recordNavigation = (page) => {
     if (page !== currentPage) historyRef.current.push(currentPage);
@@ -88,6 +90,8 @@ function App() {
     const logoutRequest = token ? logoutApi(token) : Promise.resolve();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    lastSyncedTokenRef.current = null;
+    setSelectedSkinId(null);
     setAuthStatus('unauthenticated');
     historyRef.current = new Stack();
     navigate('/', { replace: true });
@@ -207,6 +211,7 @@ function App() {
   onBack={() => navigate('/map-select')}
   gameMode={GAME_MODES[selectedModeId]}
   selectedSkinId={selectedSkinId}
+  onSkinSelected={setSelectedSkinId}
 />            )}
           />
           <Route path="*" element={<Navigate to="/" replace />} />

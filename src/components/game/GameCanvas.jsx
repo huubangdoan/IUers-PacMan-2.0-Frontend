@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_GAME_MODE } from '../../game/data/modes';
 import PacmanGame from '../../game/engine/PacmanGame';
-import { getSkinInventory } from '../../services/gachaApi';
+import { extractSelectedSkinId, getSkinInventory } from '../../services/gachaApi';
 import { fetchLeaderboard } from '../../services/leaderboardApi';
 import { normalizeTotalScore } from '../../services/scoreData';
 import UiverseButton from '../UiverseButton';
@@ -30,11 +30,13 @@ function GameCanvas({
   mapDefinition,
   gameMode = DEFAULT_GAME_MODE,
   selectedSkinId,
+  onSkinSelected,
 }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const gameOverRef = useRef(null);
   const onBackRef = useRef(onBack);
+  const onSkinSelectedRef = useRef(onSkinSelected);
   const pendingBackRef = useRef(false);
   const [connection, setConnection] = useState('Đang kết nối máy chủ…');
   const [isConnected, setIsConnected] = useState(false);
@@ -55,6 +57,7 @@ const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
 
 
   onBackRef.current = onBack;
+  onSkinSelectedRef.current = onSkinSelected;
 
   // MỚI: đếm giờ khi đang chơi, dừng khi có kết quả
   useEffect(() => {
@@ -97,6 +100,8 @@ const [attempt, setAttempt] = useState(0);      // tăng lên để chơi lại
     getSkinInventory(controller.signal)
       .then((inventory) => {
         if (controller.signal.aborted) return;
+        const syncedSkinId = extractSelectedSkinId(inventory);
+        if (syncedSkinId) onSkinSelectedRef.current?.(syncedSkinId);
         setLifetimeScore({
           status: 'ready',
           value: normalizeTotalScore(inventory),
