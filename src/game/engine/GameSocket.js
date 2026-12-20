@@ -18,7 +18,7 @@ export default class GameSocket {
     this.listeners.get(eventName)?.forEach((listener) => listener(value));
   }
 
-  connect(token, { mapId = 'classic', modeId = 'classic' } = {}, retriesLeft = 1) {
+  connect(token, { mapId = 'classic', modeId = 'classic', skinId = null } = {}, retriesLeft = 1) {
     this.closed = false;
     clearTimeout(this.retryTimer);
     const socket = new WebSocket(this.url);
@@ -31,7 +31,13 @@ export default class GameSocket {
         return;
       }
       opened = true;
-      socket.send(JSON.stringify({ type: 'AUTH', token, mapId, modeId }));
+      socket.send(JSON.stringify({
+        type: 'AUTH',
+        token,
+        mapId,
+        modeId,
+        ...(skinId ? { skinId } : {}),
+      }));
       this.batcher.start();
     });
     socket.addEventListener('message', (event) => {
@@ -46,7 +52,7 @@ export default class GameSocket {
       if (this.closed || this.socket !== socket) return;
       if (!opened && retriesLeft > 0) {
         this.retryTimer = setTimeout(() => {
-          if (!this.closed) this.connect(token, { mapId, modeId }, retriesLeft - 1);
+          if (!this.closed) this.connect(token, { mapId, modeId, skinId }, retriesLeft - 1);
         }, 300);
         return;
       }
@@ -66,6 +72,10 @@ export default class GameSocket {
   this.batcher.flush();
   this.send(message);
 }
+
+  sendSkinAbility({ skinId, ability, timestamp = Date.now() }) {
+    this.send({ type: 'SKIN_ABILITY', skinId, ability, timestamp });
+  }
 
   finish() {
     this.batcher.flush();// gửi nốt các bước còn trong hàng đợi trước khi kết thúc

@@ -8,6 +8,8 @@ import {
   selectOwnedSkin,
 } from '../../services/gachaApi';
 import { cyclePreviewIndex } from './gachaPreviewData';
+import { getEpicSkinAbility } from '../../game/features/epicSkinAbilities';
+import { soundEngine } from '../../game/audio/soundEngine';
 import UiverseButton from '../../components/common/UiverseButton';
 import backImg from '../../assets/Menu Graphics/back.webp';
 import mySkinsImg from '../../assets/Menu Graphics/myskins.webp';
@@ -284,13 +286,91 @@ const ROLL_OPTIONS = [
   { count: 100, img: rolls100Img, label: '100 ROLLS' },
 ];
 
+function handleFoilPointerMove(event) {
+  const card = event.currentTarget;
+  const rect = card.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const px = (event.clientX - rect.left) / rect.width;
+  const py = (event.clientY - rect.top) / rect.height;
+  card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+  card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+  card.style.setProperty('--rx', `${((0.5 - py) * 10).toFixed(2)}deg`);
+  card.style.setProperty('--ry', `${((px - 0.5) * 10).toFixed(2)}deg`);
+}
+
+function handleFoilPointerLeave(event) {
+  const card = event.currentTarget;
+  card.style.setProperty('--mx', '50%');
+  card.style.setProperty('--my', '50%');
+  card.style.setProperty('--rx', '0deg');
+  card.style.setProperty('--ry', '0deg');
+}
+
+const GACHA_CACHE_KEY = 'iuers_gacha_cache_v1';
+let gachaMemoryCache = null;
+
+function readGachaCache() {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  if (!token) return null;
+
+  if (gachaMemoryCache?.token === token) {
+    return gachaMemoryCache;
+  }
+
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(GACHA_CACHE_KEY) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.token !== token || !Array.isArray(parsed.catalog) || !parsed.inventory) {
+      return null;
+    }
+    const hydrated = {
+      token,
+      catalog: parsed.catalog,
+      inventory: {
+        ...parsed.inventory,
+        ownedIds: new Set(parsed.inventory.ownedIds ?? []),
+      },
+    };
+    gachaMemoryCache = hydrated;
+    return hydrated;
+  } catch {
+    return null;
+  }
+}
+
+function writeGachaCache(catalog, inventory) {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  if (!token || !Array.isArray(catalog) || !inventory) return;
+
+  gachaMemoryCache = { token, catalog, inventory };
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(
+        GACHA_CACHE_KEY,
+        JSON.stringify({
+          token,
+          catalog,
+          inventory: {
+            ...inventory,
+            ownedIds: Array.from(inventory.ownedIds ?? []),
+          },
+        })
+      );
+    }
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
 export default function GachaPage({
   setCurrentPage,
   initialView = 'roll',
   onSkinSelected,
 }) {
-  const [catalog, setCatalog] = useState([]);
-  const [inventory, setInventory] = useState(null);
+  const initialCache = useMemo(() => readGachaCache(), []);
+  const [catalog, setCatalog] = useState(() => initialCache?.catalog ?? []);
+  const [inventory, setInventory] = useState(() => initialCache?.inventory ?? null);
 
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -298,7 +378,7 @@ export default function GachaPage({
 
   const [result, setResult] = useState(null);
   const [view, setView] = useState(initialView);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => Boolean(initialCache));
   const [previewIndex, setPreviewIndex] = useState(0);
   const [skinFilter, setSkinFilter] = useState('all');
   const [insufficientPoints, setInsufficientPoints] = useState('');
@@ -307,8 +387,8 @@ export default function GachaPage({
   const mounted = useRef(false);
 
   // Đồng bộ catalog và inventory từ Backend.
-  const refresh = useCallback(async () => {
-    setBusy('refresh');
+  const refresh = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setBusy('refresh');
     setError('');
 
     try {
@@ -319,6 +399,7 @@ export default function GachaPage({
 
       const normalizedCatalog = parseCatalog(cat);
       const normalizedInventory = parseInventory(inv);
+      writeGachaCache(normalizedCatalog, normalizedInventory);
 
       if (!mounted.current) return;
 
@@ -329,12 +410,14 @@ export default function GachaPage({
     } catch {
       if (!mounted.current) return;
 
-      setLoaded(false);
-      setError(
-        'Không tải được catalog hoặc inventory từ Backend. Hãy thử làm mới.'
-      );
+      if (!silent) {
+        setLoaded(false);
+        setError(
+          'Không tải được catalog hoặc inventory từ Backend. Hãy thử làm mới.'
+        );
+      }
     } finally {
-      if (mounted.current) {
+      if (mounted.current && !silent) {
         setBusy('');
       }
     }
@@ -342,12 +425,12 @@ export default function GachaPage({
 
   useEffect(() => {
     mounted.current = true;
-    refresh();
+    refresh({ silent: Boolean(initialCache) });
 
     return () => {
       mounted.current = false;
     };
-  }, [refresh]);
+  }, [refresh, initialCache]);
 
   const displayCatalog = useMemo(
     () => (loaded ? catalog : previewCatalog),
@@ -419,15 +502,28 @@ export default function GachaPage({
 
       if (!mounted.current) return;
 
-      setResult(reply?.data ?? reply);
+      const nextResult = reply?.data ?? reply;
+      setResult(nextResult);
       setView('result');
+      const rolledRarities = rewardsFrom(nextResult).map((item) =>
+        String(rewardSkin(item).rarity || '').toLowerCase()
+      );
+      if (rolledRarities.includes('epic')) {
+        soundEngine.playWin();
+      } else if (rolledRarities.includes('rare')) {
+        soundEngine.playRollRare();
+      } else if (rolledRarities.length > 0) {
+        soundEngine.playRollCommon();
+      }
       pendingKey.current = null;
 
       try {
         const fresh = await getSkinInventory();
 
         if (mounted.current) {
-          setInventory(parseInventory(fresh));
+          const nextInventory = parseInventory(fresh);
+          setInventory(nextInventory);
+          writeGachaCache(catalog, nextInventory);
         }
       } catch {
         if (mounted.current) {
@@ -465,6 +561,7 @@ export default function GachaPage({
       if (mounted.current) {
         const nextInventory = parseInventory(fresh);
         setInventory(nextInventory);
+        writeGachaCache(catalog, nextInventory);
         onSkinSelected?.(nextInventory.selectedSkinId);
         setNotice('Đã trang bị skin và đồng bộ Backend.');
       }
@@ -680,7 +777,7 @@ export default function GachaPage({
               <h1 className="gacha-title">GACHA RESULT</h1>
 
               {rewards.length > 0 ? (
-                <div className="gacha-results-grid">
+                <div className={rewards.length === 1 ? 'gacha-result-single' : 'gacha-results-grid'}>
                   {rewards.map((reward, index) => {
                     const skin = rewardSkin(reward);
                     const image = imageFor(skin);
@@ -700,10 +797,15 @@ export default function GachaPage({
                       skin.rarity || 'Unknown'
                     );
 
+                    const rarityKey = rarity.toLowerCase();
+                    const isInteractiveFoil = rarityKey === 'rare' || rarityKey === 'epic';
+
                     return (
                       <article
-                        className={`gacha-result-card rarity-${rarity.toLowerCase()}`}
+                        className={`gacha-result-card rarity-${rarityKey}${!duplicate ? ' is-first-time' : ''}`}
                         key={`${skin.id ?? skin.skinId ?? name}-${index}`}
+                        onMouseMove={isInteractiveFoil ? handleFoilPointerMove : undefined}
+                        onMouseLeave={isInteractiveFoil ? handleFoilPointerLeave : undefined}
                       >
                         <div className="gacha-result-sprite">
                           {image ? (
@@ -806,10 +908,14 @@ export default function GachaPage({
                     skin.rarity || 'skin'
                   ).toLowerCase();
 
+                  const isInteractiveFoil = rarity === 'rare' || rarity === 'epic';
+
                   return (
                     <article
                       className={`gacha-skin-card rarity-${rarity}${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
                       key={`${skin.id}-${index}`}
+                      onMouseMove={isInteractiveFoil ? handleFoilPointerMove : undefined}
+                      onMouseLeave={isInteractiveFoil ? handleFoilPointerLeave : undefined}
                     >
                       <div className="gacha-card-top">
                         <span className="gacha-rarity">
@@ -840,6 +946,20 @@ export default function GachaPage({
                           skin.skinName ||
                           String(skin.id)}
                       </h2>
+
+                      {(() => {
+                        const ability = (rarity === 'epic' || rarity === 'rare')
+                          ? getEpicSkinAbility(skin.assetKey ?? skin.name ?? skin.id)
+                          : null;
+                        return ability ? (
+                          <p
+                            className={`gacha-epic-ability gacha-skin-ability--${rarity}`}
+                            title={ability.description}
+                          >
+                            <strong>{ability.label}:</strong> {ability.description}
+                          </p>
+                        ) : null;
+                      })()}
 
                       {loaded && owned ? (
                         <UiverseButton

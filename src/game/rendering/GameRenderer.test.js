@@ -226,3 +226,144 @@ test('draws dots only on tile 0 (not special tiles) and falls back to direction/
     globalThis.document = originalDocument;
   }
 });
+
+test('draws epic aura, orbiting particles, and movement trail only for epic skins', () => {
+  let arcs = 0;
+  let fills = 0;
+  const drawnImages = [];
+  const context = {
+    save() {},
+    restore() {},
+    clearRect() {},
+    drawImage(img) { drawnImages.push(img); },
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    arc() { arcs += 1; },
+    stroke() {},
+    fill() { fills += 1; },
+    fillRect() {},
+  };
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({ getContext: () => context }),
+  };
+
+  try {
+    const renderer = new GameRenderer({ getContext: () => context }, [[0, 0]], 32);
+    const sprite = { id: 'thanos-1' };
+
+    // Move across two positions with an epic skin -> 1 aura arc + 6 orbiting stone fills per draw, plus 1 trail image on 2nd draw
+    renderer.draw({
+      sprites: { 'right/1.webp': sprite },
+      pacman: { direction: 'right', getRenderPosition: () => ({ row: 0, col: 0 }) },
+      ghosts: [],
+      timestamp: 100,
+      playerSkinId: 'thanos',
+    });
+    assert.equal(arcs, 2); // 1 spawn intro ring + 1 aura ring
+    assert.equal(fills, 6);
+    assert.equal(drawnImages.filter((img) => img === sprite).length, 1);
+
+    renderer.draw({
+      sprites: { 'right/1.webp': sprite },
+      pacman: { direction: 'right', getRenderPosition: () => ({ row: 0, col: 0.5 }) },
+      ghosts: [],
+      timestamp: 200,
+      playerSkinId: 'thanos',
+    });
+    assert.equal(drawnImages.filter((img) => img === sprite).length, 3); // 1 on 1st draw + 1 trail + 1 main sprite
+  } finally {
+    globalThis.document = originalDocument;
+  }
+});
+
+test('draws flame lightpoints instead of static dots when speedDoubleActive is true', () => {
+  let fills = 0;
+  const context = {
+    save() {},
+    restore() {},
+    clearRect() {},
+    drawImage() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    beginPath() {},
+    moveTo() {},
+    quadraticCurveTo() {},
+    arc() {},
+    fill() { fills += 1; },
+    fillRect() {},
+    strokeRect() {},
+  };
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({ getContext: () => context }),
+  };
+
+  try {
+    const renderer = new GameRenderer({ getContext: () => context }, [[0, 0]], 32);
+    renderer.initialize({}, new Set(['0:1'])); // only 0:0 is uncollected
+    renderer.draw({
+      sprites: {},
+      pacman: { direction: 'right', getRenderPosition: () => ({ row: 0, col: 0 }) },
+      ghosts: [],
+      timestamp: 100,
+      speedDoubleActive: true,
+    });
+    // 1 flame = 4 teardrop fills + 1 blue base fill = 5 fills
+    assert.equal(fills, 5);
+
+    // Eating (0, 0) removes its flame immediately
+    renderer.collect(0, 0);
+    fills = 0;
+    renderer.draw({
+      sprites: {},
+      pacman: { direction: 'right', getRenderPosition: () => ({ row: 0, col: 0 }) },
+      ghosts: [],
+      timestamp: 150,
+      speedDoubleActive: true,
+    });
+    assert.equal(fills, 0);
+  } finally {
+    globalThis.document = originalDocument;
+  }
+});
+
+test('selects distinct wall sprites per mapId', () => {
+  const drawnWalls = [];
+  const context = {
+    save() {},
+    restore() {},
+    clearRect() {},
+    drawImage(img) { drawnWalls.push(img); },
+    fillRect() {},
+    strokeRect() {},
+  };
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({ getContext: () => context }),
+  };
+
+  try {
+    const w1 = { id: 'gachmap1' };
+    const w2 = { id: 'gachmap2' };
+    const w3 = { id: 'gachmap3' };
+    const sprites = {
+      'Menu Graphics/gachmap1.webp': w1,
+      'Menu Graphics/gachmap2.webp': w2,
+      'Menu Graphics/gachmap3.webp': w3,
+    };
+
+    const renderer = new GameRenderer({ getContext: () => context }, [[1, 1]], 32);
+    renderer.initialize(sprites, new Set(), { mapId: 'classic' });
+    renderer.initialize(sprites, new Set(), { mapId: 'fog' });
+    renderer.initialize(sprites, new Set(), { mapId: 'chaotiles' });
+    renderer.initialize(sprites, new Set(), { mapId: 'mix' });
+
+    assert.deepEqual(drawnWalls, [w1, w1, w2, w2, w3, w3, w1, w2]);
+  } finally {
+    globalThis.document = originalDocument;
+  }
+});

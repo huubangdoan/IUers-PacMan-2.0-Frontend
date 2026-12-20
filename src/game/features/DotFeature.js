@@ -1,3 +1,5 @@
+import { soundEngine } from '../audio/soundEngine.js';
+
 /**
  * @typedef {Object} GameFeature
  * @property {(game: Object) => void} initialize
@@ -22,6 +24,8 @@ export default class DotFeature {
 
     game.collected.add(key);
     game.renderer.collect(cell.row, cell.col);
+    game.renderer.showDotEatEffect?.(cell.row, cell.col, game.playerSkinId);
+    soundEngine.playDot();
     game.score += this.points;
     game.onScore?.(game.score);
   }

@@ -190,6 +190,7 @@
   place-items: center;
   width: 100%;
   min-height: 16px;
+  overflow: hidden;
   border-radius: 16px;
   background: radial-gradient(
     circle at center,
@@ -198,7 +199,21 @@
   );
 }
 
+.gacha-epic-preview__slide::before {
+  content: '';
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  border: 2px dashed rgba(233, 185, 255, 0.35);
+  box-shadow: 0 0 28px rgba(191, 90, 242, 0.28);
+  pointer-events: none;
+  animation: preview-orbit-spin 12s linear infinite;
+}
+
 .gacha-epic-preview__image {
+  position: relative;
+  z-index: 1;
   width: min(100%, 210px);
   height: 210px;
   object-fit: contain;
@@ -305,49 +320,384 @@
    RARITY COLORS
    ========================================= */
 
+/* COMMON: Silver Metallic + Ripple */
 .gacha-skin-card.rarity-common,
 .gacha-result-card.rarity-common {
-  border-color: rgba(142, 142, 147, 0.36) !important;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #1c1e21;
   background: linear-gradient(
-    150deg,
-    rgba(142, 142, 147, 0.22),
-    rgba(28, 28, 30, 0.96)
+    135deg,
+    #f3f5f7 0%,
+    #c3c3c3 35%,
+    #ffffff 50%,
+    #8f969e 75%,
+    #d7d7d7 100%
   ) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.7),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.gacha-skin-card.rarity-common h2,
+.gacha-result-card.rarity-common h2,
+.gacha-skin-card.rarity-common .gacha-rarity,
+.gacha-result-card.rarity-common .gacha-result-rarity,
+.gacha-result-card.rarity-common .gacha-duplicate {
+  color: #1c1e21 !important;
+}
+
+.gacha-skin-card.rarity-common .gacha-locked-label {
+  background: rgba(28, 30, 33, 0.14);
+  color: #1c1e21;
+}
+
+.gacha-skin-card.rarity-common .gacha-owned-badge {
+  background: rgba(22, 163, 74, 0.2);
+  color: #14532d;
+}
+
+.gacha-skin-card.rarity-common::before,
+.gacha-result-card.rarity-common::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-radial-gradient(
+    circle at 20% 30%,
+    rgba(15, 23, 42, 0.08) 0px,
+    rgba(15, 23, 42, 0.08) 2px,
+    transparent 2px,
+    transparent 14px
+  );
+  background-size: 160px 160px;
+  animation: troi-van 12s linear infinite;
+}
+
+@keyframes troi-van {
+  from { background-position: 0 0; }
+  to   { background-position: 160px 160px; }
+}
+
+.gacha-skin-card.rarity-common::after,
+.gacha-result-card.rarity-common::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 255, 255, 0.35) 48%,
+    rgba(255, 255, 255, 0.5) 52%,
+    transparent 64%
+  );
+  transform: translateX(-100%) rotate(12deg);
+  animation: foil-sweep 4.4s ease-in-out infinite;
 }
 
 .gacha-skin-card.rarity-common .gacha-sprite-wrap,
 .gacha-result-card.rarity-common .gacha-result-sprite {
-  background: rgba(142, 142, 147, 0.16);
+  background: rgba(28, 30, 33, 0.16);
 }
 
+/* RARE: Frosted Glass + 3D Foil */
 .gacha-skin-card.rarity-rare,
 .gacha-result-card.rarity-rare {
-  border-color: rgba(10, 132, 255, 0.5) !important;
-  background: linear-gradient(
-    150deg,
-    rgba(10, 132, 255, 0.26),
-    rgba(28, 28, 30, 0.96)
-  ) !important;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 16px;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 180ms ease-out, box-shadow 0.16s ease;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  color: var(--color-text-primary);
+}
+
+.gacha-skin-card.rarity-rare::before,
+.gacha-result-card.rarity-rare::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.75;
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(
+      circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.25) 22%,
+      transparent 55%
+    ),
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 97, 210, 0.45) 0%,
+      rgba(255, 208, 118, 0.45) 14%,
+      rgba(157, 255, 176, 0.45) 28%,
+      rgba(103, 207, 255, 0.45) 42%,
+      rgba(255, 97, 210, 0.45) 56%
+    );
+  background-size: 100% 100%, 240% 240%;
+  background-position: 0 0, var(--mx) var(--my);
+  filter: contrast(1.25) saturate(1.35);
+  transition: opacity 200ms ease;
+}
+
+.gacha-skin-card.rarity-rare:hover::before,
+.gacha-result-card.rarity-rare:hover::before {
+  opacity: 1;
+}
+
+.gacha-skin-card.rarity-rare h2,
+.gacha-result-card.rarity-rare h2,
+.gacha-skin-card.rarity-rare .gacha-rarity,
+.gacha-result-card.rarity-rare .gacha-result-rarity,
+.gacha-result-card.rarity-rare .gacha-duplicate {
+  color: #f5f5f7 !important;
+}
+
+.gacha-skin-card.rarity-rare .gacha-locked-label {
+  background: rgba(0, 0, 0, 0.28);
+  color: #e2e8f0;
+}
+
+.gacha-skin-card.rarity-rare .gacha-skin-ability--rare {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(103, 207, 255, 0.45);
+  color: #e0f2fe !important;
 }
 
 .gacha-skin-card.rarity-rare .gacha-sprite-wrap,
 .gacha-result-card.rarity-rare .gacha-result-sprite {
-  background: rgba(10, 132, 255, 0.18);
+  background: rgba(15, 23, 42, 0.32);
 }
 
+.gacha-skin-card.rarity-rare::after,
+.gacha-result-card.rarity-rare::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 58%
+  );
+  transform: translateX(-100%) rotate(12deg);
+  transition: transform 0.65s ease;
+}
+
+.gacha-skin-card.rarity-rare:hover::after,
+.gacha-result-card.rarity-rare:hover::after {
+  transform: translateX(100%) rotate(12deg);
+}
+
+/* EPIC: Purple Base + 3D Holo-Foil + Glare */
 .gacha-skin-card.rarity-epic,
 .gacha-result-card.rarity-epic {
-  border-color: rgba(191, 90, 242, 0.56) !important;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(217, 70, 239, 0.85) !important;
+  color: #f8fafc;
   background: linear-gradient(
-    150deg,
-    rgba(191, 90, 242, 0.3),
-    rgba(28, 28, 30, 0.96)
+    145deg,
+    #4c1d95 0%,
+    #7e22ce 42%,
+    #3b0764 78%,
+    #1e1038 100%
   ) !important;
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.1s ease-out, box-shadow 0.2s ease;
+  animation: epic-card-glow 2.8s ease-in-out infinite;
+}
+
+.gacha-skin-card.rarity-epic h2,
+.gacha-result-card.rarity-epic h2,
+.gacha-skin-card.rarity-epic .gacha-rarity,
+.gacha-result-card.rarity-epic .gacha-result-rarity,
+.gacha-result-card.rarity-epic .gacha-duplicate {
+  color: #f8fafc !important;
+}
+
+.gacha-skin-card.rarity-epic .gacha-locked-label {
+  background: rgba(15, 7, 32, 0.45);
+  color: #e9d5ff;
+}
+
+.gacha-skin-card.rarity-epic .gacha-owned-badge {
+  background: rgba(52, 199, 89, 0.24);
+  color: #86efac;
+}
+
+.gacha-skin-card.rarity-epic .gacha-epic-ability {
+  background: rgba(15, 7, 32, 0.65);
+  border-color: rgba(232, 121, 249, 0.55);
+  color: #f5d0fe !important;
+}
+
+.gacha-skin-card.rarity-epic::before,
+.gacha-result-card.rarity-epic::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.28;
+  transition: opacity 0.3s ease;
+  background-image: repeating-linear-gradient(
+    115deg,
+    #ff0080 0%,
+    #ff8c00 15%,
+    #40e0d0 30%,
+    #8a2be2 45%,
+    #ff0080 60%
+  );
+  background-size: 250% 250%;
+  background-position: var(--mx) var(--my);
+  mix-blend-mode: color-dodge;
+  filter: brightness(0.8) contrast(1.5);
+}
+
+.gacha-skin-card.rarity-epic:hover::before,
+.gacha-result-card.rarity-epic:hover::before {
+  opacity: 0.75;
+}
+
+.gacha-result-card.rarity-epic {
+  animation:
+    epic-result-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    epic-card-glow 2.8s ease-in-out infinite;
+}
+
+.gacha-skin-card.rarity-epic::after,
+.gacha-result-card.rarity-epic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0) 60%
+  );
+  mix-blend-mode: overlay;
+}
+
+.gacha-skin-card.rarity-epic:hover::after,
+.gacha-result-card.rarity-epic:hover::after {
+  opacity: 0.6;
 }
 
 .gacha-skin-card.rarity-epic .gacha-sprite-wrap,
 .gacha-result-card.rarity-epic .gacha-result-sprite {
-  background: rgba(191, 90, 242, 0.22);
+  position: relative;
+  overflow: hidden;
+  background: rgba(28, 30, 33, 0.16);
+  transition: transform 200ms ease-out;
+}
+
+.gacha-result-card.rarity-epic .gacha-result-sprite::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  pointer-events: none;
+  opacity: 0.45;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(233, 185, 255, 0.35) 0deg 15deg,
+    transparent 15deg 30deg
+  );
+  animation: preview-orbit-spin 10s linear infinite;
+}
+
+.gacha-result-card.rarity-epic .gacha-result-sprite img {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes preview-orbit-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.gacha-skin-card.rarity-epic:hover .gacha-sprite-wrap,
+.gacha-result-card.rarity-epic:hover .gacha-result-sprite {
+  transform: translateZ(26px) scale(1.06);
+}
+
+@keyframes epic-card-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 14px rgba(191, 90, 242, 0.28),
+      0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 24px rgba(217, 119, 255, 0.55),
+      0 0 8px rgba(250, 204, 21, 0.25),
+      0 10px 28px rgba(0, 0, 0, 0.4);
+  }
+}
+
+@keyframes foil-sweep {
+  0%, 60% {
+    transform: translateX(-100%) rotate(12deg);
+  }
+  100% {
+    transform: translateX(100%) rotate(12deg);
+  }
+}
+
+@keyframes epic-holo-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes epic-shimmer {
+  0%, 55% {
+    transform: translateX(-100%) rotate(12deg);
+  }
+  100% {
+    transform: translateX(100%) rotate(12deg);
+  }
+}
+
+@keyframes epic-result-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* =========================================
@@ -499,10 +849,33 @@
   min-height: 0;
 }
 
+.gacha-result-single {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 0;
+}
+
+.gacha-result-single .gacha-result-card {
+  width: min(100%, 230px);
+  padding: 20px 16px;
+}
+
+.gacha-result-single .gacha-result-sprite {
+  width: 145px;
+  height: 145px;
+}
+
+.gacha-result-single .gacha-result-sprite img {
+  width: 115px;
+  height: 115px;
+}
+
 .gacha-results-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: start;
+  grid-auto-rows: 256px;
+  align-items: stretch;
   justify-content: center;
 
   width: min(100%, 930px);
@@ -516,7 +889,11 @@
 }
 
 .gacha-results-grid .gacha-result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: 100%;
+  height: 100%;
   min-width: 0;
   padding: 12px;
 }
@@ -532,13 +909,57 @@
 }
 
 @media (max-width: 800px) {
-  .gacha-results-grid {
+  .gacha-result-single {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 0;
+}
+
+.gacha-result-single .gacha-result-card {
+  width: min(100%, 230px);
+  padding: 20px 16px;
+}
+
+.gacha-result-single .gacha-result-sprite {
+  width: 145px;
+  height: 145px;
+}
+
+.gacha-result-single .gacha-result-sprite img {
+  width: 115px;
+  height: 115px;
+}
+
+.gacha-results-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 480px) {
-  .gacha-results-grid {
+  .gacha-result-single {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 0;
+}
+
+.gacha-result-single .gacha-result-card {
+  width: min(100%, 230px);
+  padding: 20px 16px;
+}
+
+.gacha-result-single .gacha-result-sprite {
+  width: 145px;
+  height: 145px;
+}
+
+.gacha-result-single .gacha-result-sprite img {
+  width: 115px;
+  height: 115px;
+}
+
+.gacha-results-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -578,9 +999,42 @@
 }
 
 .gacha-result-card h2 {
-  margin: 5px 0 8px;
-  font-size: 1.18rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5em;
+  margin: 4px 0 6px;
+  font-size: 1.08rem;
+  line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.gacha-result-card.is-first-time {
+  animation: gacha-first-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gacha-result-card.rarity-epic.is-first-time {
+  animation:
+    gacha-first-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    epic-card-glow 2.8s ease-in-out 900ms infinite;
+}
+
+@keyframes gacha-first-reveal {
+  0% {
+    opacity: 0;
+    filter: brightness(0.2) blur(4px);
+    transform: scale(0.92);
+  }
+  55% {
+    opacity: 1;
+    filter: brightness(1.38) blur(0);
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) blur(0);
+    transform: scale(1);
+  }
 }
 
 .gacha-result-rarity {
@@ -669,6 +1123,7 @@
 .gacha-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-auto-rows: 360px;
   gap: 16px;
 
   width: 100%;
@@ -680,11 +1135,13 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  height: 100%;
   padding: 14px;
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: var(--color-surface);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
+  box-sizing: border-box;
 }
 
 .gacha-skin-card:hover {
@@ -692,7 +1149,26 @@
 }
 
 .gacha-skin-card.is-selected {
-  box-shadow: 0 0 0 2px var(--color-accent), 0 10px 24px rgba(253, 203, 2, 0.18);
+  box-shadow: 0 0 0 2px var(--color-accent), 0 10px 24px rgba(253, 203, 2, 0.25);
+  animation: selected-card-pulse 2.2s ease-in-out infinite;
+}
+
+.gacha-skin-card.is-selected .gacha-sprite-wrap img {
+  animation: selected-sprite-bounce 1.8s ease-in-out infinite;
+}
+
+@keyframes selected-card-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--color-accent), 0 10px 24px rgba(56, 189, 248, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 3px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.45);
+  }
+}
+
+@keyframes selected-sprite-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
 .gacha-skin-card.is-locked .gacha-sprite-wrap img {
@@ -757,22 +1233,34 @@
 }
 
 .gacha-skin-card h2 {
-  margin: 4px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5em;
+  margin: 4px 0 8px;
   font-size: 1rem;
+  line-height: 1.25;
   font-weight: 800;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
 .gacha-locked-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
   margin-top: auto;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: 10rem;
   background: rgba(255, 255, 255, 0.06);
   color: var(--color-text-secondary);
   font-size: 0.78rem;
   font-weight: 700;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .gacha-skins-empty {
@@ -787,14 +1275,51 @@
   font-size: 0.78rem;
 }
 
-.gacha-skin-card > button {
-  width: 100%;
-  padding: 8px;
-  border: 0;
+.gacha-epic-ability {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 62px;
+  margin: 0 0 10px;
+  padding: 6px 8px;
   border-radius: 8px;
+  background: rgba(191, 90, 242, 0.16);
+  border: 1px solid rgba(191, 90, 242, 0.32);
+  color: #e9b9ff;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.gacha-epic-ability strong {
+  color: #f5d0fe;
+}
+
+.gacha-skin-ability--rare {
+  background: rgba(10, 132, 255, 0.14);
+  border-color: rgba(10, 132, 255, 0.34);
+  color: #bae6fd;
+}
+
+.gacha-skin-ability--rare strong {
+  color: #e0f2fe;
+}
+
+.gacha-skin-card > button,
+.gacha-skin-card .gacha-equip-button {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10rem;
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 700;
+  box-sizing: border-box;
 }
 
 /* =========================================
@@ -1039,7 +1564,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gacha-epic-preview__image {
+  .gacha-epic-preview__image,
+  .gacha-epic-preview__slide::before,
+  .gacha-result-card.rarity-epic .gacha-result-sprite::before,
+  .gacha-result-card.is-first-time,
+  .gacha-skin-card.rarity-common::before,
+  .gacha-result-card.rarity-common::before,
+  .gacha-skin-card.rarity-common::after,
+  .gacha-result-card.rarity-common::after,
+  .gacha-skin-card.rarity-epic,
+  .gacha-result-card.rarity-epic,
+  .gacha-skin-card.rarity-epic::before,
+  .gacha-result-card.rarity-epic::before,
+  .gacha-skin-card.rarity-epic::after,
+  .gacha-result-card.rarity-epic::after {
     animation: none;
   }
 

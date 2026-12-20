@@ -5,7 +5,7 @@ import chauFallbackUrl from '../../assets/Aboutus/Chau.webp';
 const files = import.meta.glob(
   [
     '../../assets/Default Skin/**/*.{png,jpg,jpeg,gif,webp}',
-    '../../assets/Menu Graphics/{backGround1,gachmap1}.{png,jpg,jpeg,gif,webp}',
+    '../../assets/Menu Graphics/{backGround1,gachmap1,gachmap2,gachmap3}.{png,jpg,jpeg,gif,webp}',
     '../../assets/Chao Tiles/*.{png,jpg,jpeg,gif,webp}',
   ],
   { eager: true, import: 'default' }

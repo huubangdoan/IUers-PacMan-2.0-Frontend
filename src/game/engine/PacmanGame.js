@@ -8,6 +8,8 @@ import { normalizeFruitPickup, normalizeVisibleFruits } from '../features/fruitC
 import { getAuthoritativeFinishMessage, normalizeServerEffects } from '../features/fruitEffectsState';
 import { getActiveFruitTypes, getFarthestOpenCell } from '../features/fruitGameplay';
 import { getRandomEventDelay, isRandomEventActive } from '../features/randomEventState.js';
+import { findNearestGhost, getEpicSkinAbility } from '../features/epicSkinAbilities';
+import { soundEngine } from '../audio/soundEngine';
 import { loadFruitSprites } from '../assets/fruitSprites';
 import GameRenderer from '../rendering/GameRenderer';
 import EntityFactory from './EntityFactory';
@@ -36,8 +38,6 @@ export default class PacmanGame {
     onGameResult,
     onLives,
     onGameOver,
-    
-    
   }) {
     const requestedMode = validateGameMode(typeof gameMode === 'string' ? getGameMode(gameMode) : gameMode);
     this.gameMode = getGameMode(requestedMode.id);
@@ -93,6 +93,13 @@ export default class PacmanGame {
     this.unsubscribers = [];
     this.wallPassTimeout = null;
     this.wallPassEndTime = 0;
+    this.nextEpicAbilityAt = 0;
+    this.skinGhostSlowUntil = 0;
+    this.skinGhostSpeedMultiplier = 1;
+    this.skinFreezeUntil = 0;
+    this.skinRepelUntil = 0;
+    this.skinSpeedUntil = 0;
+    this.skinSpeedMultiplier = 1;
     this.lives = 3;
     this.invulnerableUntil = 0;
     this.pendingServerEvent = null;
@@ -118,6 +125,7 @@ export default class PacmanGame {
     ];
 
     this.connect();
+    soundEngine.playMapBgm(this.mapDefinition.id);
 
     try {
       const requestedSkinId = this.playerSkinId;
@@ -137,7 +145,8 @@ export default class PacmanGame {
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {
         dotsEnabled: this.features.hasEnabled('dots'),
-        fog: this.mapDefinition.fog ?? null,
+        fog: this.getEffectiveFog(),
+        mapId: this.mapDefinition.id,
       });
       this.features.initialize(this);
       this.basePlayerSpeed = this.player.speed;
@@ -152,6 +161,9 @@ export default class PacmanGame {
   async setPlayerSkin(skinId) {
     if (this.disposed || skinId === this.playerSkinId) return;
     this.playerSkinId = skinId;
+    if (this.renderer) {
+      this.renderer.fog = this.getEffectiveFog();
+    }
     if (!this.sprites) return;
     try {
       const sprites = await loadSprites(skinId);
@@ -161,13 +173,25 @@ export default class PacmanGame {
     }
   }
 
+  getEffectiveFog() {
+    const baseFog = this.mapDefinition.fog ?? null;
+    if (!baseFog) return null;
+    const ability = getEpicSkinAbility(this.playerSkinId);
+    if (!ability?.fogMultiplier) return baseFog;
+    return { ...baseFog, radius: Math.round(baseFog.radius * ability.fogMultiplier) };
+  }
+
   connect() {
     const token = localStorage.getItem('token');
     if (!token) {
       this.setConnection('Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.');
       return;
     }
-    this.socket.connect(token, { mapId: this.mapDefinition.id, modeId: this.gameMode.id });
+    this.socket.connect(token, {
+      mapId: this.mapDefinition.id,
+      modeId: this.gameMode.id,
+      skinId: this.playerSkinId,
+    });
   }
 
   queueMove(direction) {
@@ -235,6 +259,12 @@ export default class PacmanGame {
       ? new Set([...this.activeFruitTypes, 'durian'])
       : this.activeFruitTypes;
 
+    const now = Date.now();
+    const appleEffect = this.fruitEffects.find((e) => e.fruitType === 'apple');
+    const appleExpiringSoon = Boolean(
+      appleEffect && appleEffect.expiresAt - (now + this.serverOffsetMs) > 0
+      && appleEffect.expiresAt - (now + this.serverOffsetMs) <= 1500
+    );
     this.renderer.draw({
       sprites: this.sprites,
       pacman: this.player,
@@ -243,10 +273,18 @@ export default class PacmanGame {
       fruits: this.fruits,
       activeFruitTypes,
       wallPassTimeLeft,
+      playerSkinId: this.playerSkinId,
+      appleExpiringSoon,
+      speedDoubleActive: isRandomEventActive(
+        this.randomEvent,
+        'SPEED_DOUBLE',
+        now,
+        this.serverOffsetMs
+      ),
       randomEventFlash: isRandomEventActive(
         this.randomEvent,
         'FLASH',
-        Date.now(),
+        now,
         this.serverOffsetMs
       ),
     });
@@ -302,13 +340,61 @@ return;
   }
 
   updateGhosts(deltaSeconds) {
-    const frozen = this.activeFruitTypes.has('watermelon');
+    const now = Date.now();
+    if (this.stateMachine.state.name === 'playing') {
+      this.updateEpicSkinAbility(now);
+    }
+    const frozen = this.activeFruitTypes.has('watermelon') || now < this.skinFreezeUntil;
     if (frozen) return;
     const targetPlayer = { ...this.player.getCell(), direction: this.player.direction };
     this.ghosts.forEach((ghost) => ghost.update(deltaSeconds, this.map, targetPlayer, {
       disguised: this.activeFruitTypes.has('kiwi'),
-      repel: this.activeFruitTypes.has('dragonfruit'),
+      repel: this.activeFruitTypes.has('dragonfruit') || now < this.skinRepelUntil,
     }));
+  }
+
+  updateEpicSkinAbility(now) {
+    const ability = getEpicSkinAbility(this.playerSkinId);
+    if (!ability?.cooldownMs || now < this.nextEpicAbilityAt) return;
+
+    const from = this.player.getRenderPosition();
+    let targetPos = null;
+    let ghostSnapshots = [];
+
+    if (ability.id === 'infinity_snap') {
+      const nearest = findNearestGhost(from, this.ghosts);
+      if (!nearest) return;
+      targetPos = nearest.ghost.getRenderPosition();
+      this.respawnGhost(nearest.ghost);
+    } else if (ability.id === 'repulsor_blast') {
+      const nearest = findNearestGhost(from, this.ghosts);
+      if (!nearest || nearest.distance > ability.triggerRange) return;
+      targetPos = nearest.ghost.getRenderPosition();
+      this.teleportGhostAway(nearest.ghost);
+    } else if (ability.id === 'slow_ghosts') {
+      this.skinGhostSlowUntil = now + ability.durationMs;
+      this.skinGhostSpeedMultiplier = ability.ghostSpeedMultiplier ?? 0.65;
+      ghostSnapshots = this.ghosts.map((g) => g.getRenderPosition());
+    } else if (ability.id === 'freeze_ghosts') {
+      this.skinFreezeUntil = now + ability.durationMs;
+    } else if (ability.id === 'repel_ghosts') {
+      this.skinRepelUntil = now + ability.durationMs;
+    } else if (ability.id === 'speed_burst') {
+      this.skinSpeedUntil = now + ability.durationMs;
+      this.skinSpeedMultiplier = ability.speedMultiplier ?? 1.15;
+    } else {
+      return;
+    }
+
+    this.nextEpicAbilityAt = now + ability.cooldownMs;
+    this.onMessage?.(`${ability.label}: ${ability.description}`);
+    this.renderer?.showEpicSkillEffect?.({
+      abilityId: ability.id,
+      from,
+      to: targetPos,
+      ghosts: ghostSnapshots,
+    });
+    soundEngine.playSkill();
   }
 
   handleSocketMessage(message) {
@@ -343,24 +429,48 @@ return;
       Date.now(),
       this.serverOffsetMs
     );
+    const skinSpeedActive = Date.now() < (this.skinSpeedUntil ?? 0);
     this.player.speed = this.basePlayerSpeed
       * (this.activeFruitTypes.has('chilli') ? 1.5 : 1)
-      * (randomSpeedActive ? 2 : 1);
+      * (randomSpeedActive ? 2 : 1)
+      * (skinSpeedActive ? (this.skinSpeedMultiplier ?? 1) : 1);
+    const skinGhostSlowActive = Date.now() < (this.skinGhostSlowUntil ?? 0);
     this.ghosts.forEach((ghost, index) => {
-      ghost.speed = this.baseGhostSpeeds[index] * (randomSpeedActive ? 2 : 1);
+      ghost.speed = this.baseGhostSpeeds[index]
+        * (randomSpeedActive ? 2 : 1)
+        * (skinGhostSlowActive ? (this.skinGhostSpeedMultiplier ?? 1) : 1);
     });
   }
 
   applyConfirmedFruitPickup(pickup, visibleFruit) {
     const confirmedPickup = normalizeFruitPickup(pickup);
     if (!confirmedPickup) return;
+    soundEngine.playFruit();
     if (visibleFruit) this.renderer.showFruitPickup(visibleFruit);
     this.onFruitCollected?.(confirmedPickup);
     if (confirmedPickup.fruitType === 'durian') {
       this.durianShield = true;
+      this.renderer?.showFloatingText?.(
+        visibleFruit?.row ?? this.player.row,
+        visibleFruit?.col ?? this.player.col,
+        'SHIELD!',
+        '#84cc16'
+      );
       this.onMessage?.('Durian: tạo 1 khiên gai chặn Ghost (1 lần, không cộng dồn).');
       return;
     }
+    const floatLabels = {
+      apple: '+200',
+      chilli: 'SPEED!',
+      watermelon: 'FROZEN!',
+      kiwi: 'GHOST!',
+      dragonfruit: 'REPEL!',
+    };
+    this.renderer?.showFloatingText?.(
+      visibleFruit?.row ?? this.player.row,
+      visibleFruit?.col ?? this.player.col,
+      floatLabels[confirmedPickup.fruitType] ?? '+BOOST'
+    );
     const labels = {
       apple: 'Apple: +200 điểm, ăn được Ghost trong 5 giây.',
       chilli: 'Chilli: tăng tốc trong 5 giây.',
@@ -426,6 +536,18 @@ return;
   }
 
   acceptReady(message) {
+    const serverSkinId = message.selectedSkinId ?? message.skinId ?? null;
+    if (serverSkinId && serverSkinId !== this.playerSkinId) {
+      this.setPlayerSkin(serverSkinId);
+    }
+    const ability = getEpicSkinAbility(serverSkinId ?? this.playerSkinId);
+    this.nextEpicAbilityAt = ability?.initialDelayMs ? Date.now() + ability.initialDelayMs : 0;
+    this.skinGhostSlowUntil = 0;
+    this.skinGhostSpeedMultiplier = 1;
+    this.skinFreezeUntil = 0;
+    this.skinRepelUntil = 0;
+    this.skinSpeedUntil = 0;
+    this.skinSpeedMultiplier = 1;
     this.fruits = [];
     this.durianShield = false;
     this.onFruitEffects?.([]);
@@ -511,11 +633,18 @@ return;
   }
 
   acceptFinished(message) {
+    soundEngine.stopBgm();
     this.clearRandomEventTimer();
     this.score = message.score || 0;
     this.onScore?.(this.score);
     this.onBestScore?.(message.bestScore ?? null);
     const result = getAuthoritativeFinishMessage(message);
+    if (result.kind === 'success' && message.outcome === 'win') {
+      soundEngine.playWin();
+      this.renderer?.showWinFireworks?.();
+    } else if (message.outcome === 'lose') {
+      soundEngine.playLose();
+    }
     this.onMessage?.(result.text);
     this.onGameResult?.(result);
     this.onConnected?.(false);
@@ -543,7 +672,11 @@ return;
 
   syncCollected(cells) {
     if (Array.isArray(cells)) {
+      const prevSize = this.collected?.size ?? 0;
       this.collected = new Set(cells);
+      if (this.stateMachine.state.name === 'playing' && this.collected.size > prevSize) {
+        soundEngine.playDot();
+      }
       this.renderer.syncCollected(this.collected);
     }
   }
@@ -561,6 +694,7 @@ return;
 
   stop() {
     this.disposed = true;
+    soundEngine.stopBgm();
     this.keyboard.stop();
     this.clearRandomEventTimer();
     if (this.wallPassTimeout) clearTimeout(this.wallPassTimeout);
@@ -572,6 +706,7 @@ return;
    // MỚI: trừ mạng (dùng cho cả bẫy và ghost)
   loseLife(cause, message) {
   if (this.pendingServerEvent) return;
+  soundEngine.playLoseLife();
   this.onMessage?.(message);
   this.sendServerEvent('LIFE_LOST', { cause });
 }
@@ -596,17 +731,20 @@ return;
     });
     if (!hitGhost) return;
     if (this.activeFruitTypes.has('apple')) {
+      soundEngine.playEatGhost();
       this.respawnGhost(hitGhost);
       this.onMessage?.('Bạn đã ăn được Ghost nhờ Apple!');
       return;
     }
     if (this.durianShield) {
+      soundEngine.playEatGhost();
       this.durianShield = false;
       this.respawnGhost(hitGhost);
       this.onMessage?.('Khiên gai Durian đã tiêu diệt Ghost!');
       return;
     }
     if (this.activeFruitTypes.has('dragonfruit')) {
+      soundEngine.playSkill();
       this.teleportGhostAway(hitGhost);
       this.onMessage?.('Dragon Fruit đã đẩy Ghost ra xa!');
       return;
