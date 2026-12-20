@@ -354,8 +354,8 @@ button:not(.uiverse-button):not(.game-menu-image-button):not(.map-select-image-b
 }
 
 .gacha-page {
-  height: calc(100dvh - 68px);
-  padding: 12px clamp(12px, 3vw, 32px);
+  min-height: calc(100dvh - 68px);
+  padding: 12px clamp(12px, 3vw, 32px) 34px;
   background: transparent !important;
   color: var(--color-text-primary);
 }
@@ -2264,6 +2264,10 @@ body {
    ========================================= */
 
 /* Nền Gacha phủ toàn bộ viewport */
+html:has(.gacha-page) {
+  background: transparent;
+}
+
 body:has(.gacha-page) {
   background-color: #050b18 !important;
 

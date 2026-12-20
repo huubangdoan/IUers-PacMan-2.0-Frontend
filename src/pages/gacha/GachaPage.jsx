@@ -11,6 +11,7 @@ import { cyclePreviewIndex } from './gachaPreviewData';
 import UiverseButton from '../../components/common/UiverseButton';
 import backImg from '../../assets/Menu Graphics/back.webp';
 import mySkinsImg from '../../assets/Menu Graphics/myskins.webp';
+import chauImg from '../../assets/Aboutus/Chau.webp';
 import roll1Img from '../../assets/Menu Graphics/roll1.webp';
 import rolls10Img from '../../assets/Menu Graphics/rolls10.webp';
 import rolls100Img from '../../assets/Menu Graphics/rolls100.webp';
@@ -19,12 +20,12 @@ import './GachaPage.css';
 
 // Dùng ảnh skin đã có trong dự án.
 const spriteFiles = {
-  ...import.meta.glob('../../assets/Gacha Skin/**/right/1.webp', {
+  ...import.meta.glob('../../assets/Gacha Skin/**/right/*.webp', {
     eager: true,
     query: '?url',
     import: 'default',
   }),
-  ...import.meta.glob('../../assets/Gacha Skin/**/Right/1.webp', {
+  ...import.meta.glob('../../assets/Gacha Skin/**/Right/*.webp', {
     eager: true,
     query: '?url',
     import: 'default',
@@ -32,20 +33,20 @@ const spriteFiles = {
 };
 
 const spriteEntries = Array.from(
-  new Map(
-    Object.entries(spriteFiles).map(([path, url]) => {
+  Object.entries(spriteFiles)
+    .sort(([pathA], [pathB]) => pathA.localeCompare(pathB))
+    .reduce((map, [path, url]) => {
       const parts = path.split('/');
       const entry = {
         category: parts.at(-4),
         folder: parts.at(-3),
         url,
       };
-      return [
-        `${entry.category.toLowerCase()}/${entry.folder.toLowerCase()}`,
-        entry,
-      ];
-    })
-  ).values()
+      const key = `${entry.category.toLowerCase()}/${entry.folder.toLowerCase()}`;
+      if (!map.has(key)) map.set(key, entry);
+      return map;
+    }, new Map())
+    .values()
 );
 
 const normalize = (value) =>
@@ -58,6 +59,12 @@ const normalize = (value) =>
 
 const rarityFromFolder = (folder) =>
   folder?.replace(/\s*skin$/i, '').toLowerCase();
+
+const SKIN_ALIASES = {
+  bang: 'huubang',
+  brownbear: 'brown',
+  polarbear: 'polar',
+};
 
 function imageFor(skin) {
   if (!skin || typeof skin !== 'object') return null;
@@ -74,7 +81,10 @@ function imageFor(skin) {
     skin.skinId,
   ]
     .map(normalize)
-    .filter(Boolean);
+    .filter(Boolean)
+    .flatMap((name) =>
+      SKIN_ALIASES[name] ? [name, SKIN_ALIASES[name]] : [name]
+    );
 
   for (const name of candidates) {
     const match = spriteEntries.find(
@@ -93,6 +103,10 @@ function imageFor(skin) {
     );
 
     if (match) return match.url;
+  }
+
+  if (candidates.includes('chau') || candidates.includes('phuongchau')) {
+    return chauImg;
   }
 
   return null;

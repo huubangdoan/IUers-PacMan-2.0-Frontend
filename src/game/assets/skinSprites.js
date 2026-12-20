@@ -33,8 +33,12 @@ const SKIN_RARITY = {
 
 const SKIN_FOLDER = {
   bang: 'huu bang',
+  huubang: 'huu bang',
   'brown-bear': 'brown',
+  brownbear: 'brown',
   'polar-bear': 'polar',
+  polarbear: 'polar',
+  phuongchau: 'chau',
 };
 
 const normalize = (value) => String(value ?? '')
@@ -42,12 +46,17 @@ const normalize = (value) => String(value ?? '')
   .replace(/pac\s*man/g, '')
   .replace(/[^a-z0-9]/g, '');
 
+const NORMALIZED_SKIN_RARITY = Object.fromEntries(
+  Object.entries(SKIN_RARITY).map(([key, rarity]) => [normalize(key), rarity]),
+);
+
 export function getSkinSpriteMap(files, skinId) {
   const id = String(skinId ?? '').toLowerCase();
-  const rarity = SKIN_RARITY[id];
+  const normalizedId = normalize(id);
+  const rarity = SKIN_RARITY[id] ?? NORMALIZED_SKIN_RARITY[normalizedId];
   if (!rarity) return {};
 
-  const folder = normalize(SKIN_FOLDER[id] ?? id);
+  const folder = normalize(SKIN_FOLDER[id] ?? SKIN_FOLDER[normalizedId] ?? id);
   const sprites = {};
 
   Object.entries(files).forEach(([path, url]) => {

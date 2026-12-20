@@ -2,7 +2,7 @@ import MovingEntity from './MovingEntity.js';
 import { FleeMovementStrategy, RandomMoveStrategy } from './GhostMovementStrategy.js';
 
 export default class Ghost extends MovingEntity {
-  constructor(spawn, strategy, speed = (2.1 + Math.random() * 0.7) * 1.25) {
+  constructor(spawn, strategy, speed = 2.1 + Math.random() * 0.7) {
     super(spawn, speed, 'left');
     this.type = spawn.type;
     this.strategy = strategy;

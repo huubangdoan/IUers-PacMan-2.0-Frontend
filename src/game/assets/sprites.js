@@ -1,5 +1,6 @@
 
 import { getSkinSpriteMap } from './skinSprites';
+import chauFallbackUrl from '../../assets/Aboutus/Chau.webp';
 
 const files = import.meta.glob(
   [
@@ -73,7 +74,19 @@ export async function loadSprites(selectedSkinId = null) {
     selectedSkinId
   );
 
-  const skinEntries = Object.entries(skinSpriteMap);
+  let skinEntries = Object.entries(skinSpriteMap);
+
+  const normalizedSkinId = String(selectedSkinId ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  if (
+    skinEntries.length === 0 &&
+    (normalizedSkinId === 'chau' || normalizedSkinId === 'phuongchau')
+  ) {
+    skinEntries = ['up', 'down', 'left', 'right'].flatMap((dir) =>
+      [1, 2, 3].map((frame) => [`${dir}/${frame}.webp`, chauFallbackUrl])
+    );
+  }
 
   // Không chọn skin hoặc không có bộ ảnh:
   // sử dụng sprite mặc định.

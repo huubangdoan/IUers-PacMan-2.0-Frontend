@@ -120,11 +120,19 @@ export default class PacmanGame {
     this.connect();
 
     try {
+      const requestedSkinId = this.playerSkinId;
       const [sprites, fruitSprites] = await Promise.all([
-        loadSprites(this.playerSkinId),
+        loadSprites(requestedSkinId),
         loadFruitSprites(),
       ]);
-      this.sprites = { ...sprites, ...fruitSprites };
+      if (this.disposed) return;
+
+      const finalSprites = this.playerSkinId !== requestedSkinId
+        ? await loadSprites(this.playerSkinId)
+        : sprites;
+      if (this.disposed) return;
+
+      this.sprites = { ...finalSprites, ...fruitSprites };
 
       if (this.disposed) return;
       this.renderer.initialize(this.sprites, this.collected, {

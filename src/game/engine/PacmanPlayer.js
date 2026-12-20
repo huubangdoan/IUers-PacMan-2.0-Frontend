@@ -3,7 +3,7 @@ import MovingEntity from './MovingEntity.js';
 const TURN_BUFFER_MS = 350;
 
 export default class PacmanPlayer extends MovingEntity {
-  constructor(spawn, speed = 6.25) {
+  constructor(spawn, speed = 5) {
     super(spawn, speed, 'left');
     this.pendingDirection = null;
     this.pendingDirectionAt = 0;
