@@ -4,8 +4,8 @@ import PacmanGame from '../../game/engine/PacmanGame';
 import { extractSelectedSkinId, getSkinInventory } from '../../services/gachaApi';
 import { fetchLeaderboard } from '../../services/leaderboardApi';
 import { normalizeTotalScore } from '../../services/scoreData';
-import UiverseButton from '../UiverseButton';
-import FruitEffects from '../FruitEffects';
+import UiverseButton from '../common/UiverseButton';
+import FruitEffects from './FruitEffects';
 
 function getWebSocketUrl() {
   if (import.meta.env.VITE_WS_BASE_URL) return import.meta.env.VITE_WS_BASE_URL;

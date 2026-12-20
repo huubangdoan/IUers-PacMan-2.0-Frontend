@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import UiverseButton from '../components/UiverseButton';
-import { registerApi } from '../services/api';
+import UiverseButton from '../../components/common/UiverseButton';
+import { registerApi } from '../../services/api';
 import './AuthForm.css';
 
 function RegisterPage({ setCurrentPage }) {

@@ -1,9 +1,9 @@
-import appleUrl from '../assets/Default Skin/other/apple.webp';
-import chilliUrl from '../assets/New Fruit/chilli.webp';
-import watermelonUrl from '../assets/New Fruit/watermelon.webp';
-import durianUrl from '../assets/New Fruit/Durian.webp';
-import kiwiUrl from '../assets/New Fruit/Kiwi.webp';
-import dragonFruitUrl from '../assets/New Fruit/DragonFruit.webp';
+import appleUrl from '../../assets/Default Skin/other/apple.webp';
+import chilliUrl from '../../assets/New Fruit/chilli.webp';
+import watermelonUrl from '../../assets/New Fruit/watermelon.webp';
+import durianUrl from '../../assets/New Fruit/Durian.webp';
+import kiwiUrl from '../../assets/New Fruit/Kiwi.webp';
+import dragonFruitUrl from '../../assets/New Fruit/DragonFruit.webp';
 
 export const FRUIT_SPRITE_URLS = Object.freeze({
   'fruit/apple.webp': appleUrl,

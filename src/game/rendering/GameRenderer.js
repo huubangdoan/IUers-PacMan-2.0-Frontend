@@ -1,4 +1,4 @@
-import { normalizeVisibleFruits } from '../fruitCatalog.js';
+import { normalizeVisibleFruits } from '../features/fruitCatalog.js';
 
 const FRUIT_AURA_COLORS = {
   apple: '#f87171',

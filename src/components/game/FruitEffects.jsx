@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FRUIT_CATALOG, normalizeFruitType } from '../game/fruitCatalog';
-import { FRUIT_SPRITE_URLS } from '../game/fruitSprites';
+import { FRUIT_CATALOG, normalizeFruitType } from '../../game/features/fruitCatalog';
+import { FRUIT_SPRITE_URLS } from '../../game/assets/fruitSprites';
 import './FruitEffects.css';
 
 // Expects server absolute expiresAt timestamps; does not create gameplay effects.

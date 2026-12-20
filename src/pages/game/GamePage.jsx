@@ -1,7 +1,7 @@
-import { DEFAULT_GAME_MODE } from '../game/data/modes';
-import GameCanvas from '../components/game/GameCanvas';
+import { DEFAULT_GAME_MODE } from '../../game/data/modes';
+import GameCanvas from '../../components/game/GameCanvas';
 import { useState } from 'react';
-import GameEndScreen from '../components/game/GameEndScreen';
+import GameEndScreen from '../../components/game/GameEndScreen';
 
 function GamePage({ onBack, gameMode = DEFAULT_GAME_MODE, selectedSkinId, onSkinSelected }) {
   const [previewEnd, setPreviewEnd] = useState(null);

@@ -1,8 +1,8 @@
-import bangImg from '../assets/Aboutus/Bang.webp';
-import nhatImg from '../assets/Aboutus/Nhat.webp';
-import trangImg from '../assets/Aboutus/Trang.webp';
-import quyenImg from '../assets/Aboutus/Quyen.webp';
-import chauImg from '../assets/Aboutus/Chau.webp';
+import bangImg from '../../assets/Aboutus/Bang.webp';
+import nhatImg from '../../assets/Aboutus/Nhat.webp';
+import trangImg from '../../assets/Aboutus/Trang.webp';
+import quyenImg from '../../assets/Aboutus/Quyen.webp';
+import chauImg from '../../assets/Aboutus/Chau.webp';
 
 function AboutUs() {
   const members = [

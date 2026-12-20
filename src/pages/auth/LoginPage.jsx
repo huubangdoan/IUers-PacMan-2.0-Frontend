@@ -1,8 +1,8 @@
 /* From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/swift-liger-76
    MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati) */
 import { useState } from 'react';
-import UiverseButton from '../components/UiverseButton';
-import { loginApi } from '../services/api';
+import UiverseButton from '../../components/common/UiverseButton';
+import { loginApi } from '../../services/api';
 import './AuthForm.css';
 
 function LoginPage({ onAuthenticated, setCurrentPage }) {

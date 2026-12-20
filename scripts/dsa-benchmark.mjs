@@ -13,8 +13,8 @@ import {
   RandomMoveStrategy,
   WeightedGhostStrategy,
 } from '../src/game/engine/GhostMovementStrategy.js';
-import { getFarthestOpenCell } from '../src/game/fruitGameplay.js';
-import { MAP_1 } from '../src/game/map1.js';
+import { getFarthestOpenCell } from '../src/game/features/fruitGameplay.js';
+import { MAP_1 } from '../src/game/data/benchmarkMap1.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_PATH = resolve(__dirname, '..', 'DSA_BENCHMARK.md');

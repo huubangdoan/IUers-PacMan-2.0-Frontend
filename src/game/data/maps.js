@@ -4,7 +4,7 @@ import { FOG_MAP } from './fogMap';
 import { CLASSIC_MAP } from './map1';
 import { MIX_MAP } from './mixMap';
 
-export const MAPS = Object.freeze({
+const MAPS = Object.freeze({
   [CLASSIC_MAP.id]: validateMapDefinition(CLASSIC_MAP),
   [FOG_MAP.id]: FOG_MAP,
   [CHAO_MAP.id]: CHAO_MAP,

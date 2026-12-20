@@ -12,7 +12,7 @@ test('shows only icons for fruit effects that are still active', async () => {
   });
 
   try {
-    const { default: FruitEffects } = await server.ssrLoadModule('/src/components/FruitEffects.jsx');
+    const { default: FruitEffects } = await server.ssrLoadModule('/src/components/game/FruitEffects.jsx');
     const markup = renderToStaticMarkup(createElement(FruitEffects, {
       effects: [
         { id: 'active-apple', fruitType: 'apple', expiresAt: new Date(Date.now() + 60_000).toISOString() },
@@ -35,7 +35,7 @@ test('renders no icon or placeholder when no fruit effect is active', async () =
   });
 
   try {
-    const { default: FruitEffects } = await server.ssrLoadModule('/src/components/FruitEffects.jsx');
+    const { default: FruitEffects } = await server.ssrLoadModule('/src/components/game/FruitEffects.jsx');
     const markup = renderToStaticMarkup(createElement(FruitEffects, { effects: [] }));
 
     assert.equal(markup, '');
@@ -52,7 +52,7 @@ test('applies the server clock offset when checking effect expiry', async () => 
   });
 
   try {
-    const { default: FruitEffects } = await server.ssrLoadModule('/src/components/FruitEffects.jsx');
+    const { default: FruitEffects } = await server.ssrLoadModule('/src/components/game/FruitEffects.jsx');
     const markup = renderToStaticMarkup(createElement(FruitEffects, {
       effects: [{ fruitType: 'apple', expiresAt: new Date(Date.now() + 60_000).toISOString() }],
       serverOffsetMs: 120_000,

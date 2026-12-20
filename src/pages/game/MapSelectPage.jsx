@@ -1,15 +1,15 @@
 
 import { useEffect } from 'react';
-import { loadSprites } from '../game/assets/sprites';
-import { loadFruitSprites } from '../game/fruitSprites';
-import { GAME_MODES } from '../game/data/modes';
+import { loadSprites } from '../../game/assets/sprites';
+import { loadFruitSprites } from '../../game/assets/fruitSprites';
+import { GAME_MODES } from '../../game/data/modes';
 import './MapSelectPage.css';
 
-import backImg from '../assets/Menu Graphics/back.webp';
-import classicImg from '../assets/Menu Graphics/map1.webp';
-import chaoImg from '../assets/Menu Graphics/map2.webp';
-import invisibleImg from '../assets/Menu Graphics/map3.webp';
-import mixImg from '../assets/Menu Graphics/endless.webp';
+import backImg from '../../assets/Menu Graphics/back.webp';
+import classicImg from '../../assets/Menu Graphics/map1.webp';
+import chaoImg from '../../assets/Menu Graphics/map2.webp';
+import invisibleImg from '../../assets/Menu Graphics/map3.webp';
+import mixImg from '../../assets/Menu Graphics/endless.webp';
 
 const MAP_OPTIONS = [
   { id: 'classic', label: 'Classic', image: classicImg },

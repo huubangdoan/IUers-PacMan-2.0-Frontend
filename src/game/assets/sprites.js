@@ -1,5 +1,5 @@
 
-import { getSkinSpriteMap } from '../skinSprites';
+import { getSkinSpriteMap } from './skinSprites';
 
 const files = import.meta.glob(
   [
@@ -16,12 +16,6 @@ const skinFiles = import.meta.glob(
 );
 
 const imageCache = new Map();
-
-export function hasSkinSpritePack(skinId) {
-  return Object.keys(
-    getSkinSpriteMap(skinFiles, skinId)
-  ).length > 0;
-}
 
 function load(src) {
   const cached = imageCache.get(src);

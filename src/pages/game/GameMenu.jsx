@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import blinky from '../assets/Default Skin/ghosts/blinky.webp';
-import clyde from '../assets/Default Skin/ghosts/clyde.webp';
-import inky from '../assets/Default Skin/ghosts/inky.webp';
-import pinky from '../assets/Default Skin/ghosts/pinky.webp';
-import pacman from '../assets/Default Skin/right/1.webp';
-import startImg from '../assets/Menu Graphics/start.webp';
-import gachaImg from '../assets/Menu Graphics/gacha.webp';
-import skinImg from '../assets/Menu Graphics/skin.webp';
-import helpImg from '../assets/Menu Graphics/help.webp';
-import { DEFAULT_GAME_MODE } from '../game/data/modes';
-import UiverseButton from '../components/UiverseButton';
+import blinky from '../../assets/Default Skin/ghosts/blinky.webp';
+import clyde from '../../assets/Default Skin/ghosts/clyde.webp';
+import inky from '../../assets/Default Skin/ghosts/inky.webp';
+import pinky from '../../assets/Default Skin/ghosts/pinky.webp';
+import pacman from '../../assets/Default Skin/right/1.webp';
+import startImg from '../../assets/Menu Graphics/start.webp';
+import gachaImg from '../../assets/Menu Graphics/gacha.webp';
+import skinImg from '../../assets/Menu Graphics/skin.webp';
+import helpImg from '../../assets/Menu Graphics/help.webp';
+import { DEFAULT_GAME_MODE } from '../../game/data/modes';
+import UiverseButton from '../../components/common/UiverseButton';
 import './GameMenu.css';
 
 export default function GameMenu({

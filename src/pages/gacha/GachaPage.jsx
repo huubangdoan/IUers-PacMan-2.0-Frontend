@@ -6,25 +6,25 @@ import {
   getSkinInventory,
   rollGacha,
   selectOwnedSkin,
-} from '../services/gachaApi';
+} from '../../services/gachaApi';
 import { cyclePreviewIndex } from './gachaPreviewData';
-import UiverseButton from '../components/UiverseButton';
-import backImg from '../assets/Menu Graphics/back.webp';
-import mySkinsImg from '../assets/Menu Graphics/myskins.webp';
-import roll1Img from '../assets/Menu Graphics/roll1.webp';
-import rolls10Img from '../assets/Menu Graphics/rolls10.webp';
-import rolls100Img from '../assets/Menu Graphics/rolls100.webp';
+import UiverseButton from '../../components/common/UiverseButton';
+import backImg from '../../assets/Menu Graphics/back.webp';
+import mySkinsImg from '../../assets/Menu Graphics/myskins.webp';
+import roll1Img from '../../assets/Menu Graphics/roll1.webp';
+import rolls10Img from '../../assets/Menu Graphics/rolls10.webp';
+import rolls100Img from '../../assets/Menu Graphics/rolls100.webp';
 
 import './GachaPage.css';
 
 // Dùng ảnh skin đã có trong dự án.
 const spriteFiles = {
-  ...import.meta.glob('../assets/Gacha Skin/**/right/1.webp', {
+  ...import.meta.glob('../../assets/Gacha Skin/**/right/1.webp', {
     eager: true,
     query: '?url',
     import: 'default',
   }),
-  ...import.meta.glob('../assets/Gacha Skin/**/Right/1.webp', {
+  ...import.meta.glob('../../assets/Gacha Skin/**/Right/1.webp', {
     eager: true,
     query: '?url',
     import: 'default',

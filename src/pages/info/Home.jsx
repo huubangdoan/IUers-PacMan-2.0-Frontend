@@ -1,24 +1,24 @@
 
 import { useEffect, useRef, useState } from 'react';
-import UiverseButton from '../components/UiverseButton';
+import UiverseButton from '../../components/common/UiverseButton';
 
-import classicImg from '../assets/Menu Graphics/map1.webp';
-import chaosImg from '../assets/Menu Graphics/map2.webp';
-import fogImg from '../assets/Menu Graphics/map3.webp';
-import mixImg from '../assets/Menu Graphics/endless.webp';
+import classicImg from '../../assets/Menu Graphics/map1.webp';
+import chaosImg from '../../assets/Menu Graphics/map2.webp';
+import fogImg from '../../assets/Menu Graphics/map3.webp';
+import mixImg from '../../assets/Menu Graphics/endless.webp';
 
-import blinkyImg from '../assets/Default Skin/ghosts/blinky.webp';
-import pinkyImg from '../assets/Default Skin/ghosts/pinky.webp';
-import inkyImg from '../assets/Default Skin/ghosts/inky.webp';
+import blinkyImg from '../../assets/Default Skin/ghosts/blinky.webp';
+import pinkyImg from '../../assets/Default Skin/ghosts/pinky.webp';
+import inkyImg from '../../assets/Default Skin/ghosts/inky.webp';
 
-import orangeSkin from '../assets/Gacha Skin/Common Skin/orange/right/1.webp';
-import blueSkin from '../assets/Gacha Skin/Common Skin/blue/right/1.webp';
+import orangeSkin from '../../assets/Gacha Skin/Common Skin/orange/right/1.webp';
+import blueSkin from '../../assets/Gacha Skin/Common Skin/blue/right/1.webp';
 
-import chilliImg from '../assets/New Fruit/chilli.webp';
-import watermelonImg from '../assets/New Fruit/watermelon.webp';
-import kiwiImg from '../assets/New Fruit/Kiwi.webp';
-import durianImg from '../assets/New Fruit/Durian.webp';
-import dragonFruitImg from '../assets/New Fruit/DragonFruit.webp';
+import chilliImg from '../../assets/New Fruit/chilli.webp';
+import watermelonImg from '../../assets/New Fruit/watermelon.webp';
+import kiwiImg from '../../assets/New Fruit/Kiwi.webp';
+import durianImg from '../../assets/New Fruit/Durian.webp';
+import dragonFruitImg from '../../assets/New Fruit/DragonFruit.webp';
 
 const GAME_MODES = [
   {

@@ -1,6 +1,6 @@
 
 import { NavLink } from 'react-router-dom';
-import UiverseButton from '../UiverseButton';
+import UiverseButton from '../common/UiverseButton';
 
 const LINKS = [
   { to: '/', label: 'Home', page: 'home', end: true },

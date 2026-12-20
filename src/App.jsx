@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
 import { DEFAULT_GAME_MODE, GAME_MODES } from './game/data/modes';
-import AboutUs from './pages/AboutUs';
-import ContactUs from './pages/ContactUs';
-import GachaPage from './pages/GachaPage';
-import GameMenu from './pages/GameMenu';
-import GamePage from './pages/GamePage';
-import Home from './pages/Home';
-import LoginPage from './pages/LoginPage';
-import MapSelectPage from './pages/MapSelectPage';
-import RegisterPage from './pages/RegisterPage';
+import AboutUs from './pages/info/AboutUs';
+import ContactUs from './pages/info/ContactUs';
+import GachaPage from './pages/gacha/GachaPage';
+import GameMenu from './pages/game/GameMenu';
+import GamePage from './pages/game/GamePage';
+import Home from './pages/info/Home';
+import LoginPage from './pages/auth/LoginPage';
+import MapSelectPage from './pages/game/MapSelectPage';
+import RegisterPage from './pages/auth/RegisterPage';
 import { extractSelectedSkinId, getSkinInventory } from './services/gachaApi';
 import { logoutApi } from './services/api';
 import Stack from './utils/Stack';
@@ -102,17 +102,6 @@ function App() {
     } catch {
       setLogoutWarning('Đã đăng xuất ở trình duyệt, nhưng máy chủ chưa thu hồi được phiên đăng nhập.');
     }
-  };
-
-  const goBack = () => {
-    while (!historyRef.current.isEmpty()) {
-      const previous = historyRef.current.pop();
-      if (previous === 'home') {
-        navigate('/', { replace: true });
-        return;
-      }
-    }
-    navigate('/', { replace: true });
   };
 
   const renderAuthenticatedPage = (page) => {

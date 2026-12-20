@@ -1053,7 +1053,7 @@ body {
   background-color: var(--color-page);
   background-image:
     linear-gradient(rgba(7, 9, 20, 0.4), rgba(7, 9, 20, 0.5)),
-    url('./assets/game-bg.webp');
+    url('../assets/game-bg.webp');
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -1595,7 +1595,7 @@ button:not(:disabled) {
 .game-page {
   background:
     linear-gradient(rgba(7, 9, 18, 0.3), rgba(7, 9, 18, 0.3)),
-    url('./assets/game-bg.webp') center / cover no-repeat;
+    url('../assets/game-bg.webp') center / cover no-repeat;
 }
 
 .game-shell {
@@ -2186,7 +2186,7 @@ body {
       rgba(5, 10, 25, 0.18),
       rgba(5, 10, 25, 0.30)
     ),
-    url('./assets/game-bg.webp');
+    url('../assets/game-bg.webp');
 
   background-position: center;
   background-size: cover;
@@ -2201,7 +2201,7 @@ body {
       rgba(5, 10, 25, 0.15),
       rgba(5, 10, 25, 0.25)
     ),
-    url('./assets/game-bg.webp')
+    url('../assets/game-bg.webp')
       center / cover no-repeat;
 }
 
@@ -2212,7 +2212,7 @@ body {
       rgba(4, 8, 22, 0.12),
       rgba(4, 8, 22, 0.24)
     ),
-    url('./assets/Menu Graphics/bgr.webp')
+    url('../assets/Menu Graphics/bgr.webp')
       center / cover no-repeat !important;
 }
 
@@ -2223,7 +2223,7 @@ body {
       rgba(4, 8, 22, 0.12),
       rgba(4, 8, 22, 0.22)
     ),
-    url('./assets/Menu Graphics/bgr2.webp')
+    url('../assets/Menu Graphics/bgr2.webp')
       center / cover no-repeat !important;
 }
 
@@ -2234,7 +2234,7 @@ body {
       rgba(4, 8, 22, 0.18),
       rgba(4, 8, 22, 0.35)
     ),
-    url('./assets/Menu Graphics/backGround1.webp')
+    url('../assets/Menu Graphics/backGround1.webp')
       center / cover no-repeat !important;
 }
 
@@ -2245,7 +2245,7 @@ body {
       rgba(5, 10, 25, 0.22),
       rgba(5, 10, 25, 0.22)
     ),
-    url('./assets/game-bg.webp')
+    url('../assets/game-bg.webp')
       center / cover no-repeat;
 }
 
@@ -2268,7 +2268,7 @@ body:has(.gacha-page) {
   background-color: #050b18 !important;
 
   background-image:
-    url('./assets/Menu Graphics/bgr2.webp') !important;
+    url('../assets/Menu Graphics/bgr2.webp') !important;
 
   background-position: center center !important;
   background-size: cover !important;
@@ -2279,7 +2279,7 @@ body:has(.gacha-page) {
 /* Khi mở My Skins thì thay ảnh nền */
 body:has(.gacha-page--skins) {
   background-image:
-    url('./assets/Menu Graphics/backGround1.webp') !important;
+    url('../assets/Menu Graphics/backGround1.webp') !important;
 }
 
 /* Các lớp chứa trang không được che nền body */
